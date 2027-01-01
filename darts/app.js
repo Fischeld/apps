@@ -5,7 +5,7 @@ const sicher = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt
 
 /* ---------- Gespeichertes ---------- */
 const KEY = 'darts.v1';
-let einst = { modus: 501, doppel: true, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false, zwei: '', hilft: null };
+let einst = { modus: 501, doppel: true, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false, zwei: '', hilft: null, kino: false };
 try { Object.assign(einst, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* kaputt: Standard */ }
 if (einst.ich === null) einst.ich = einst.namen[0] || '';
 const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(einst)); } catch (e) { /* voll/privat */ } };
@@ -237,6 +237,7 @@ function ordne() {
   $('klein').hidden = $('tausch').hidden = !da; if (!da) $('diag').textContent = '';
   const G = $('gross'), K = $('klein'), e = $('echt'), b = $('brett'), P = netz && netz.partner, fl = fremd && P && P.lage, lebend = !!(fl && netz.laeuft);
   if (g && e.parentNode !== G) { G.append(e); K.append(b); } else if (!g && b.parentNode !== G) { G.append(b); K.append(e); }
+  $('kinoAn').hidden = !da; if (kinoOrdne(da, ich, fremd)) return;
   $('tausch').textContent = g ? '⇄ Virtuell groß' : '⇄ Echtes Board groß';
   video.classList.toggle('imSpiel', ich); video.classList.toggle('pip', ich && fremd);
   fern.hidden = !lebend; if (lebend && fern.paused) fern.play().catch(() => {});
@@ -250,6 +251,9 @@ function ordne() {
   if (!o) return;
   const q = $('spur'), d = devicePixelRatio || 1, x = q.getContext('2d'); Object.assign(q.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   q.width = r.width * d; q.height = r.height * d; x.scale(d, d); x.font = '800 15px system-ui'; x.lineWidth = 2.5;
+  punkte(x, r, o, H, g);
+}
+function punkte(x, r, o, H, g) {               // Treffer übers laufende Bild zeichnen
   S.wurf.forEach(v => { if (v.x === undefined) return; const p = E.wende(H, v.x, v.y), X = o.L + p[0] * o.s - r.left, Y = o.T + p[1] * o.s - r.top; x.strokeStyle = '#ffc53d'; x.beginPath(); x.arc(X, Y, g ? 9 : 5, 0, 7); x.stroke(); if (g) { x.strokeStyle = '#000'; x.lineWidth = 4; x.strokeText(kurz(v.name), X + 13, Y + 5); x.lineWidth = 2.5; x.fillStyle = '#ffc53d'; x.fillText(kurz(v.name), X + 13, Y + 5); } });
 }
 addEventListener('resize', () => ordne());
@@ -268,7 +272,7 @@ function zeigeStatus() {
   else if (kStatus === 'bewegung' && ab.unruhe > 14) { t = 'Bild wackelt, Handy fest hinstellen'; k = 'achtung'; }
   else if (kStatus === 'bereit' || (kStatus === 'bewegung' && ab.ref)) { t = wirf; k = 'gut'; }
   else { t = '…'; }
-  if (e.textContent !== t) e.textContent = t; e.className = k;
+  if (e.textContent !== t) e.textContent = t; e.className = k; kinoText();
 }
 
 /* ---------- Spiel ---------- */
@@ -435,7 +439,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V11 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V12 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {

@@ -109,11 +109,11 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
 #echtText { color:var(--g); font-size:14px; text-align:center; padding:6px; }
 #unterBrett { display:flex; align-items:center; gap:10px; }
 #diag { flex:1; min-width:0; font-size:13px; line-height:1.25; color:var(--g); }
-#tausch { flex:none; min-height:40px; padding:0 14px; border-radius:12px; background:var(--k); border:1px solid var(--l); font-weight:700; font-size:15px; }
+#tausch,#kinoAn { flex:none; min-height:40px; padding:0 14px; border-radius:12px; background:var(--k); border:1px solid var(--l); font-weight:700; font-size:15px; }
 /* Im Spiel liegt das laufende Kamerabild über dem Platz #echt. Es muss wirklich sichtbar sein, sonst kann iOS es einfrieren. */
-#fern { background:#000; }
+#fern,#fern2 { background:#000; }
 #video.imSpiel.pip { z-index:4; }
-#video.imSpiel,#fern { inset:auto; z-index:2; pointer-events:none; object-fit:fill; background:none; position:fixed; max-width:none; }
+#video.imSpiel,#fern,#fern2 { inset:auto; z-index:2; pointer-events:none; object-fit:fill; background:none; position:fixed; max-width:none; }
 #spur { position:fixed; z-index:3; pointer-events:none; }
 #rest { font-size:min(25vw,19vh); line-height:.95; font-weight:900; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
 #rest.bust { color:var(--rot); }
@@ -200,3 +200,31 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
   .logo img { width:90px; height:90px; border-radius:22px; }
   .unten { margin:0 0 0 auto; max-width:300px; }
 }
+
+/* Cinema: liegt über der Spielseite, aber unter den laufenden Videos (z-index 2) und der Korrektur */
+#kino { position:fixed; inset:0; z-index:1; background:#000; display:flex; flex-direction:column; gap:10px; padding-bottom:calc(env(safe-area-inset-bottom) + 10px); user-select:none; -webkit-user-select:none; }
+#kiGross { position:relative; flex:1; min-height:0; min-width:0; }
+#kiZu { position:fixed; z-index:4; top:calc(env(safe-area-inset-top) + 10px); left:calc(env(safe-area-inset-left) + 10px); background:#0b0d10b0; }
+#kiSeite { flex:none; display:flex; flex-direction:column; gap:10px; padding:0 10px; min-height:0; }
+#kiStand { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#kiStand > div:last-child { flex:1; max-width:420px; display:flex; flex-direction:column; gap:6px; }
+#kiName { font-weight:750; color:var(--g); max-width:38vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#kiRest { font-size:64px; line-height:.95; font-weight:900; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+#kiRest.bust { color:var(--rot); }
+#kiStatus { text-align:center; font-weight:700; font-size:15px; color:var(--g); }
+#kiStatus.gut { color:#7ff0b0; } #kiStatus.ziehen { color:var(--gelb); } #kiStatus.achtung { color:#ff9d9d; }
+#kiWurf { display:flex; gap:6px; }
+#kiWurf button { flex:1; min-height:46px; border-radius:12px; background:var(--k); color:var(--g); font-size:21px; font-weight:850; }
+#kiWurf .da { color:var(--t); } #kiWurf .unsicher { box-shadow:inset 0 0 0 2px var(--gelb); }
+#kiPaar { display:grid; grid-template-columns:1fr 1fr; gap:10px; height:min(48vw,27vh); }
+#kiPaar.allein { grid-template-columns:1fr; }
+#kiKlein { min-width:0; min-height:0; border-radius:16px; background:var(--k); box-shadow:0 0 0 2px var(--l); color:var(--g); font-size:15px; padding:0 10px; }
+#kiBrett { min-width:0; min-height:0; }
+#kiBrett svg { width:100%; height:100%; display:block; }
+@media (orientation:landscape) {
+  #kino { flex-direction:row; padding-bottom:0; }
+  #kiSeite { width:min(46vw,calc(100vw - 100vh)); min-width:34vw; padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) 0; }
+  #kiPaar { flex:1; min-height:0; height:auto; }
+}
+@media (orientation:landscape) and (min-height:600px) { #kiPaar { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } #kiPaar.allein { grid-template-rows:1fr; } #kiStand { flex-direction:column; align-items:stretch; } #kiRest { font-size:96px; } #kiName { font-size:22px; } #kiWurf button { min-height:58px; font-size:26px; } }
+@media (max-width:500px) { #unterBrett { flex-wrap:wrap; gap:6px 10px; } #diag { flex:1 0 100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tausch,#kinoAn { flex:1 0 auto; white-space:nowrap; } }

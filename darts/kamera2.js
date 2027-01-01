@@ -34,12 +34,12 @@ const zweiText = () => !zwei ? '' : zweiDa() ? '2 Kameras ✓' : zwei.da ? '2. K
 function zweiAn() {
   if (!einst.zwei || zwei || hilft || !window.crypto || !crypto.subtle) return;
   einst.geraet = einst.geraet || Netz.zufall(12); merken();
-  zwei = new Netz.Party({ code: einst.zwei, rolle: 0, geraet: einst.geraet, ich: () => ({ bereit: true }), an: { aendern: zweiNeu, kam: zweiSagt, stand() {}, foto() {}, video() {}, ende() { zweiNeu(); } } });
+  zwei = new Netz.Party({ code: einst.zwei, rolle: 0, geraet: einst.geraet, ich: () => ({ bereit: true, film: !!einst.kino }), an: { aendern: zweiNeu, kam: zweiSagt, stand() {}, foto() {}, video: s => { fern2.srcObject = s; fern2.play().catch(() => {}); ordne(); }, ende() { zweiNeu(); } } });
 }
-function zweiAus() { if (zwei) { zwei.ende(true); zwei = null; } wart = null; treffer = []; warZwei = false; }
+function zweiAus() { if (zwei) { zwei.ende(true); zwei = null; fern2.srcObject = null; } wart = null; treffer = []; warZwei = false; }
 function zweiNeu() {
   const da = zweiDa(); if (da !== warZwei) { warZwei = da; if (!da && wart) loese(); }
-  if (!$('zwei').hidden) zweiSeite(); if (ab) zeigeDiag();
+  if (!$('zwei').hidden) zweiSeite(); if (ab) zeigeDiag(); if (einst.kino) ordne();
 }
 function zweiSeite() {
   const an = !!einst.zwei, da = !!zwei && zwei.da, url = location.href.split(/[#?]/)[0] + '#kamera=' + einst.zwei;
@@ -99,18 +99,49 @@ function zweiSagt(m) {
   else if (m.was === 'leer' && S && ab && darf() && !ab.darts && !wart && treffer.some(t => t.b && S.wurf.includes(t.w)) && $('sieg').hidden) { if ($('korrektur').hidden) naechster(); else kWeiter = true; }
 }
 
+/* ---------- Cinema: eine Kamera groß, eine klein, dazu die virtuelle Scheibe ---------- */
+// Die zweite Kamera ist das zweite Handy, in der Online-Party ohne zweites Handy das Board des anderen.
+const fern2 = $('fern2'); let kiTausch = false;
+function kinoOrdne(da, ich, fremd) {
+  const an = !!(einst.kino && da); $('kino').hidden = $('kiZu').hidden = !an; if (!an) { fern2.hidden = true; return false; }
+  const eigen = ich && { v: video, l: lage }, P2 = zweiDa() && zwei.partner, P = netz && netz.partner;
+  const zweite = P2 && P2.lage && zwei.laeuft && { v: fern2, l: P2.lage }, drueben = P && P.lage && netz.laeuft && { v: fern, l: P.lage };
+  let Q = (fremd ? [drueben, eigen, zweite] : [eigen, zweite, drueben]).filter(Boolean).slice(0, 2); if (kiTausch && Q[1]) Q = [Q[1], Q[0]];
+  const K = $('kiKlein'), zeigK = !!Q[1] || !!zwei || !!netz; K.hidden = !zeigK; $('kiPaar').classList.toggle('allein', !zeigK);
+  K.firstChild.textContent = Q[1] ? '' : zwei && !zweiDa() ? 'Zweite Kamera fehlt' : netz && !zwei && !(P && P.lage) ? 'Drüben läuft keine Kamera' : 'Livebild kommt …';
+  video.classList.add('imSpiel'); video.classList.remove('pip');
+  for (const v of [video, fern, fern2]) { const i = Q.findIndex(q => q.v === v); v.hidden = i < 0; if (i < 0) continue; if (v !== video && v.paused) v.play().catch(() => {}); Q[i].o = legeVideo(v, Q[i].l, $(i ? 'kiKlein' : 'kiGross').getBoundingClientRect(), i ? 16 : 0); }
+  const q = $('spur'); q.hidden = !Q[0]; if (!Q[0]) return true;
+  const r = $('kiGross').getBoundingClientRect(), d = devicePixelRatio || 1, x = q.getContext('2d'); Object.assign(q.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  q.width = r.width * d; q.height = r.height * d; x.scale(d, d); x.font = '800 20px system-ui'; x.lineWidth = 2.5;
+  punkte(x, r, Q[0].o, Q[0].l.H, true); return true;
+}
+function kinoText() {
+  if ($('kino').hidden || !S) return; const r = rechne(), s = $('status');
+  $('kiName').textContent = $('name').textContent; $('kiRest').textContent = $('rest').textContent; $('kiRest').className = S.bust ? 'bust' : '';
+  $('kiStatus').textContent = s.textContent; $('kiStatus').className = s.className;
+  const w = [0, 1, 2].map(i => S.wurf[i] ? kurz(S.wurf[i].name) + (S.wurf[i].unsicher ? '?' : '') : '–').join('|'), b = $('kiWurf'); if (b.dataset.w === w + darf()) return; b.dataset.w = w + darf();
+  b.innerHTML = ''; w.split('|').forEach((t, i) => { const k = document.createElement('button'); k.textContent = t; k.className = S.wurf[i] ? S.wurf[i].unsicher ? 'da unsicher' : 'da' : ''; k.disabled = !darf() || i > S.wurf.length || (S.bust && i >= S.wurf.length); k.setAttribute('aria-label', `Dart ${i + 1} ändern`); k.onclick = () => korrigiere(i); b.append(k); });
+  $('kiBrett').innerHTML = $('brett').innerHTML;
+}
+function kino(an) { einst.kino = an; kiTausch = false; merken(); if (zwei) zwei.lebenszeichen(true); ordne(); delete $('kiWurf').dataset.w; zeigeStatus(); }
+$('kinoAn').onclick = () => kino(true); $('kiZu').onclick = e => { e.stopPropagation(); kino(false); };
+$('kiKlein').onclick = () => { kiTausch = !kiTausch; ordne(); };
+
 /* ---------- Zweites Handy: nur Kamera ---------- */
 let hilft = null, hBereit = false, hZahl = 0, hLetzter = '';
 async function helfen(code) {
   tonAn(); partyEnde(true); zweiAus(); S = null; verlauf = []; hBereit = false; hZahl = 0; hLetzter = '';
   einst.geraet = einst.geraet || Netz.zufall(12); einst.hilft = { code, zeit: Date.now() }; merken();
-  hilft = new Netz.Party({ code, rolle: 1, geraet: einst.geraet, ich: () => ({ bereit: hBereit }), an: { aendern: hilfeStand, kam() {}, stand() {}, foto() {}, video() {}, ende: w => { hilfeEnde(false); $('meldung').textContent = w === 'voll' ? 'Es hilft schon ein anderes Handy' : 'Die zweite Kamera wurde ausgeschaltet'; $('meldung').hidden = false; } } });
+  hilft = new Netz.Party({ code, rolle: 1, geraet: einst.geraet, ich: () => ({ bereit: hBereit, lage: hBereit && strom && lage ? { H: lage.H.map(v => +v.toPrecision(7)), W: lage.W, Hh: lage.Hh } : null }), an: { aendern: hilfeStand, kam() {}, stand() {}, foto() {}, video() {}, ende: w => { hilfeEnde(false); $('meldung').textContent = w === 'voll' ? 'Es hilft schon ein anderes Handy' : 'Die zweite Kamera wurde ausgeschaltet'; $('meldung').hidden = false; } } });
   const w = await einrichten(); if (!hilft) return; if (w !== true) return hilfeEnde(true);
   hBereit = true; hilft.lebenszeichen(true); zeige('hilfe'); hilfeStand(); erkennungAn();
 }
 function hilfeEnde(sagen) { const h = hilft; hilft = null; hBereit = false; if (h) h.ende(sagen); if (sagen) { einst.hilft = null; merken(); } ab = null; sLauf++; eLauf++; kameraAus(); startseite(); }
 function hilfeStand() {
-  if (!hilft) return; const da = hilft.da; if ($('hilfe').hidden) return;
+  if (!hilft) return; const da = hilft.da;
+  hilft.kamera(hBereit && hilft.partner && hilft.partner.film && strom ? strom.getVideoTracks()[0] : null);   // Livebild nur, wenn es drüben gebraucht wird
+  if ($('hilfe').hidden) return;
   $('hStand').textContent = !da ? 'Suche das Hauptgerät …' : kStatus === 'weg' ? 'Board nicht im Bild' : kStatus === 'verdeckt' ? 'Board verdeckt' : ab && ab.zieht ? 'Warte, bis alle Darts weg sind' : 'Zweite Kamera läuft ✓';
   $('hStand').className = 'hinweis' + (da ? '' : ' weg'); $('hInfo').textContent = hZahl ? `${hZahl} Würfe gesehen, zuletzt ${hLetzter}` : 'Handy so stehen lassen. Gespielt wird am anderen Gerät.';
 }

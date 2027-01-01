@@ -16,6 +16,7 @@
 <body>
 <video id="video" playsinline muted autoplay hidden></video>
 <video id="fern" playsinline muted autoplay hidden></video>
+<video id="fern2" playsinline muted autoplay hidden></video>
 <canvas id="spur" hidden></canvas>
 
 <section id="start" class="seite">
@@ -29,7 +30,7 @@
   <label class="schalter"><input type="checkbox" id="stimme"> Ansager</label>
   <button class="zeigt" id="zweiKnopf">Zweite Kamera <b>Aus</b></button>
   <button class="leise" id="teilen" hidden></button>
-  <p class="tipp">Version 11</p>
+  <p class="tipp">Version 12</p>
 </section>
 
 <section id="aufbau" class="formular" hidden>
@@ -113,11 +114,20 @@
   </div>
   <div class="rechts">
     <div id="gross"><div id="brett"></div></div>
-    <div id="unterBrett"><span id="diag"></span><button id="tausch">⇄ Echtes Board groß</button></div>
+    <div id="unterBrett"><span id="diag"></span><button id="kinoAn">🎬 Cinema</button><button id="tausch">⇄ Echtes Board groß</button></div>
     <div class="zeile"><button class="klein" id="sZurueck">↶ Undo</button><button class="klein" id="sDaneben">Miss</button><button class="klein stark" id="sWeiter">Next</button></div>
   </div>
 </section>
 
+<section id="kino" hidden>
+  <div id="kiGross"></div>
+  <div id="kiSeite">
+    <div id="kiStand"><div><div id="kiName"></div><div id="kiRest"></div></div><div><div id="kiStatus"></div><div id="kiWurf"></div></div></div>
+    <div id="kiPaar"><button id="kiKlein" aria-label="Kameras tauschen"><span></span></button><div id="kiBrett"></div></div>
+  </div>
+</section>
+
+<button class="rund" id="kiZu" aria-label="Cinema beenden" hidden>×</button>
 <div id="banner" hidden></div>
 
 <section id="korrektur" class="seite" hidden>
