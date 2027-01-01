@@ -27,7 +27,7 @@
   <button class="modus" id="solo"><b>Solo</b><span>Alleine spielen</span></button>
   <label class="schalter"><input type="checkbox" id="stimme"> Ansager</label>
   <button class="leise" id="teilen" hidden></button>
-  <p class="tipp">Version 8</p>
+  <p class="tipp">Version 9</p>
 </section>
 
 <section id="aufbau" class="formular" hidden>
@@ -79,6 +79,10 @@
     <div class="stand"><div><button id="name" aria-label="Spieler umbenennen"></button><div id="rest"></div></div><div id="klein" role="button" aria-label="Ansicht wechseln"><div id="echt"><img id="fernFoto" alt="Foto vom Board" hidden><span id="echtText"></span></div></div></div>
     <div id="wuerfe"></div>
     <div id="tafel"></div>
+    <div id="info">
+      <div class="av"><div><small>Ø Spiel</small><b id="avSpiel"></b></div><div><small>Ø Gesamt</small><b id="avAlle"></b></div></div>
+      <div id="ziel"><div class="zKopf"><span>Noch <b id="zRest"></b> Punkte</span><span id="zMin"></span></div><div class="zLeiste"><i id="zBalken"></i></div><div id="zText"></div><div id="zWeg"></div></div>
+    </div>
   </div>
   <div class="rechts">
     <div id="gross"><div id="brett"></div></div>
