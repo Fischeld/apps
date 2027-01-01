@@ -274,7 +274,7 @@ let beginnt = 0, S = null, verlauf = [], bilder = [], fehlerbilder = [];
 const namen = () => art === 'lokal' ? einst.namen : art === 'online' && netz ? (netz.rolle ? [netz.partner && netz.partner.name || '', einst.ich] : [einst.ich, netz.partner && netz.partner.name || '']) : [einst.ich];
 function neuesSpiel() {
   kStatus = ''; const m = netz && S ? S : einst;   // Revanche online: gleiches Spiel, egal wer tippt
-  S = { sp: namen().map((n, i) => ({ name: n.trim() || 'Player ' + (i + 1), rest: m.modus, summe: 0, darts: 0, ...(netz ? { wer: i } : {}) })), dran: netz ? beginnt : 0, wurf: [], bust: false, modus: m.modus, doppel: m.doppel, start: beginnt };
+  S = { sp: namen().map((n, i) => ({ name: n.trim() || 'Player ' + (i + 1), rest: m.modus, summe: 0, darts: 0, ...(netz ? { wer: i } : {}) })), dran: netz ? beginnt : 0, wurf: [], bust: false, modus: m.modus, doppel: m.doppel, start: beginnt, id: Math.random().toString(36).slice(2, 10) };
   verlauf = []; bilder = []; zeichne();
   sag([S.modus ? 'los' : 'training']);
 }
@@ -331,6 +331,7 @@ function zeichne() {
   }
   $('tafel').innerHTML = S.sp.length < 2 && S.modus ? '' : S.sp.map((q, i) => `<div class="${i === S.dran ? 'dran' : ''}"><span>${sicher(q.name)}</span><span>${S.modus ? (i === S.dran ? r.rest : q.rest) : q.darts ? 'Ø ' + (q.summe / q.darts * 3).toFixed(1).replace('.', ',') : '–'}</span></div>`).join('');
   $('sDaneben').disabled = $('sWeiter').disabled = zu; $('sZurueck').disabled = !darfZurueck();
+  zaehleMit(); zeigeInfo(r);
   $('brett').innerHTML = brett(S.wurf); zeigeStatus(); ordne();
 }
 $('sDaneben').onclick = () => wurf({ name: 'Daneben', feld: 0, mal: 0, punkte: 0 });
@@ -356,6 +357,63 @@ $('sSieg0').onclick = () => $('sEnde').onclick();
 $('klein').onclick = $('tausch').onclick = () => { einst.echtGross = !einst.echtGross; merken(); ordne(); };
 $('los').onclick = async () => { tonAn(); const w = await einrichten(); if (w) { neuesSpiel(); spielen(w); } else { kameraAus(); aufbau(); } };
 
+const MAL = { 1: ['', 'Single'], 2: ['D', 'Double'], 3: ['T', 'Triple'] };
+/* ---------- Averages und idealer Weg ---------- */
+// darts.stat: { fertig: { name: [Punkte, Darts] }, offen: { id, sp: [[name, Punkte, Darts]] } }. Das laufende Spiel
+// steht in „offen“ und wird erst mit dem nächsten Spiel dazugezählt, so stimmt auch nach Undo und Korrektur alles.
+const SKEY = 'darts.stat', wer = n => String(n).trim().toLowerCase();
+let stat = { fertig: {}, offen: null };
+try { stat = Object.assign(stat, JSON.parse(localStorage.getItem(SKEY))); } catch (e) { /* neu anfangen */ }
+function bisher(q, i) {                        // [Punkte, Darts] im laufenden Spiel, volle Aufnahmen und der Sieg zählen schon mit
+  if (i !== S.dran) return [q.summe, q.darts];
+  const r = rechne(); return r.aus ? [q.summe + r.punkte, q.darts + r.n] : r.bust ? [q.summe, q.darts + 3] : r.n === 3 ? [q.summe + r.punkte, q.darts + 3] : [q.summe, q.darts];
+}
+function zaehleMit() {
+  const o = stat.offen; if (o && o.id !== S.id) for (const [n, p, d] of o.sp) { const f = stat.fertig[wer(n)] = stat.fertig[wer(n)] || [0, 0]; f[0] += p; f[1] += d; }
+  stat.offen = { id: S.id, sp: S.sp.map((q, i) => [q.name, ...bisher(q, i)]) };
+  try { localStorage.setItem(SKEY, JSON.stringify(stat)); } catch (e) { /* voll/privat */ }
+}
+// Mit wie vielen Darts man aus r Punkten mindestens fertig wird
+const ZIELE = (() => { const Z = []; for (let f = 1; f <= 20; f++) for (const m of [1, 2, 3]) Z.push({ n: MAL[m][0] + f, p: f * m, m, f }); return [...Z, { n: '25', p: 25, m: 1, f: 25 }, { n: 'Bull', p: 50, m: 2, f: 25 }]; })();
+const mindest = {};
+function darts(doppel) {
+  if (mindest[doppel]) return mindest[doppel]; const M = Array(502).fill(99); M[0] = 0;
+  for (let n = 1; n < 12; n++) for (let r = 1; r < 502; r++) if (M[r] === 99) for (const z of ZIELE) if (z.p === r ? n === 1 && (!doppel || z.m === 2) : z.p < r && M[r - z.p] === n - 1) { M[r] = n; break; }
+  return mindest[doppel] = M;
+}
+// Wie ungern man das Feld anspielt: große einfache Felder leicht, kleine Triples und Bull schwer
+const muehe = z => z.m === 1 ? z.f === 25 ? 2.4 : 1 + (20 - z.f) * .012 : z.n === 'Bull' ? 5 : z.m === 2 ? 3.6 : { 20: 2, 19: 2.3, 18: 2.5, 17: 2.6 }[z.f] || 3 + (20 - z.f) * .03;
+const SCHLUSS = { 20: 0, 16: .1, 18: .4, 8: .4, 12: .5, 10: .5, 4: .8, 14: .9, 6: 1, 2: 1.2 };
+const schluss = z => z.n === 'Bull' ? 3 : z.m === 2 ? SCHLUSS[z.f] || (SCHLUSS[z.f] === 0 ? 0 : 1.8) : muehe(z);
+const wege = {};
+function weg(rest, frei, doppel) {             // ideale Würfe für die nächsten „frei“ Darts
+  const key = [rest, frei, doppel].join(); if (key in wege) return wege[key];
+  const M = darts(doppel), n = Math.min(frei, M[rest]), fertig = M[rest] <= frei; let best = null;
+  const suche = (r, k, W, c) => {
+    if (best && c >= best.c) return;
+    if (!k) { const x = c + (fertig ? 0 : r <= 50 && r % 2 === 0 && r !== 50 ? SCHLUSS[r / 2] ?? 1.8 : r <= 170 ? 1 : 0); if (!best || x < best.c) best = { c: x, W: [...W], rest: r }; return; }
+    for (const z of ZIELE) {
+      if (z.p > r || M[r - z.p] !== M[r] - 1 || (z.p === r) !== (fertig && k === 1)) continue;
+      if (z.p === r && doppel && z.m !== 2) continue;
+      // Gleiche Würfe nur in einer Reihenfolge prüfen: Triples zuerst, dann große Felder
+      const v = W[W.length - 1]; if (v && !(fertig && k === 1) && (z.m === 3) * 100 + z.p > (v.m === 3) * 100 + v.p) continue;
+      suche(r - z.p, k - 1, [...W, z], c + (fertig && k === 1 ? schluss(z) : muehe(z)));
+    }
+  };
+  if (M[rest] < 99) suche(rest, n, [], 0);
+  return wege[key] = best && { W: best.W.map(z => z.n), rest: best.rest, fertig, darts: M[rest] };
+}
+function zeigeInfo(r) {
+  const i = S.dran, q = S.sp[i], [p, d] = bisher(q, i), P = netz && q.wer !== netz.rolle && netz.partner && netz.partner.stat, f = P || stat.fertig[wer(q.name)] || [0, 0], z = (p, d) => d ? (p / d * 3).toFixed(1).replace('.', ',') : '–';
+  $('avSpiel').textContent = z(p, d); $('avAlle').textContent = z(p + f[0], d + f[1]);
+  $('ziel').hidden = !S.modus; if (!S.modus) return;
+  const frei = S.bust || S.wurf.length >= 3 ? 3 : 3 - S.wurf.length, w = r.rest > 0 && weg(r.rest, frei, S.doppel);
+  $('zRest').textContent = r.rest; $('zBalken').style.width = (1 - r.rest / S.modus) * 100 + '%'; if (!w) { $('zWeg').innerHTML = ''; $('zText').textContent = ''; return; }
+  $('ziel').classList.toggle('aus', w.fertig);
+  $('zText').textContent = w.fertig ? 'So machst du aus' : `Ideal jetzt, dann noch ${w.rest}`; $('zMin').textContent = w.darts === 1 ? 'mit 1 Dart möglich' : `frühestens in ${w.darts} Darts`;
+  $('zWeg').innerHTML = w.W.map(n => `<b>${n}</b>`).join('');
+}
+
 /* ---------- Umbenennen ---------- */
 // Normales Textfeld mit der Handy-Tastatur. Das <label> gibt jeden Tipp auf die Zeile ans Feld weiter.
 // Nie außerhalb eines Tipps fokussieren: auf dem iPhone ist das Feld dann markiert, die Tastatur bleibt aber zu.
@@ -375,7 +433,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V8 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V9 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {
@@ -409,7 +467,6 @@ function korrigiere(i) {
   feld(); $('korrektur').hidden = false;
 }
 let kMal = 1;
-const MAL = { 1: ['', 'Single'], 2: ['D', 'Double'], 3: ['T', 'Triple'] };
 // Zahlenfeld: erst Single/Double/Triple, dann die Zahl. Ein Tipp auf die Zahl ist fertig.
 function feld() {
   const m = $('kMal'), z = $('kZahlen'), akt = S.wurf[kIdx]; m.innerHTML = z.innerHTML = '';
@@ -565,7 +622,7 @@ function party(o) {
   tonAn(); partyEnde(true); art = 'online'; einst.geraet = einst.geraet || Netz.zufall(12); merken(); bereit = false; foto = ''; S = null; verlauf = []; beginnt = 0;
   netz = new Netz.Party({
     ...o, geraet: einst.geraet,
-    ich: () => ({ name: einst.ich.trim(), bereit: !!bereit, modus: einst.modus, doppel: einst.doppel, lage: bereit === true && strom && lage ? { H: lage.H.map(v => +v.toPrecision(7)), W: lage.W, Hh: lage.Hh } : null }),
+    ich: () => ({ name: einst.ich.trim(), bereit: !!bereit, stat: stat.fertig[wer(einst.ich.trim() || 'Player ' + ((netz ? netz.rolle : 0) + 1))] || [0, 0], modus: einst.modus, doppel: einst.doppel, lage: bereit === true && strom && lage ? { H: lage.H.map(v => +v.toPrecision(7)), W: lage.W, Hh: lage.Hh } : null }),
     an: { aendern: partyNeu, stand: standDa, foto: d => { foto = d; $('fernFoto').src = 'data:image/jpeg;base64,' + d; ordne(); }, video: s => { fern.srcObject = s; fern.play().catch(() => {}); ordne(); }, ende: w => { const n = anderer(); partyEnde(false); still(); ab = null; sLauf++; eLauf++; S = null; kameraAus(); startseite(); $('meldung').textContent = w === 'voll' ? 'In dieser Party sind schon zwei Spieler' : n + ' hat die Party beendet'; $('meldung').hidden = false; } }
   });
   if (netz.stand.d) uebernimm(netz.stand.d);

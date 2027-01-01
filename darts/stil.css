@@ -112,6 +112,34 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
 #tafel div { flex:1; padding:8px 10px; border-radius:12px; color:var(--g); display:flex; justify-content:space-between; gap:6px; font-weight:650; min-width:0; }
 #tafel div span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #tafel div.dran { background:var(--k); color:var(--t); }
+/* Averages und idealer Weg: am Handy eine Zeile, am iPad groß */
+#info { display:flex; align-items:center; gap:12px; width:100%; max-width:520px; min-height:34px; }
+.av { display:flex; gap:12px; flex:none; }
+.av div { display:flex; align-items:baseline; gap:5px; }
+.av small { font-size:12px; color:var(--g); white-space:nowrap; }
+.av b { font-size:17px; font-weight:850; font-variant-numeric:tabular-nums; }
+#ziel { flex:1; min-width:0; }
+.zKopf,.zLeiste,#zText { display:none; }
+#zWeg { display:flex; gap:5px; justify-content:flex-end; }
+#zWeg b { background:var(--k); border-radius:9px; padding:4px 8px; font-size:15px; font-weight:850; white-space:nowrap; }
+#ziel.aus #zWeg b { background:var(--gruen); color:#fff; }
+@media (min-width:700px) and (min-height:600px) {
+  #info { flex-direction:column; align-items:stretch; gap:12px; margin-top:8px; }
+  .av > div { flex:1; flex-direction:column; align-items:flex-start; gap:2px; background:var(--k); border-radius:18px; padding:12px 16px; }
+  .av small { font-size:15px; font-weight:650; }
+  .av b { font-size:38px; line-height:1.05; }
+  #ziel { flex:none; background:var(--k); border-radius:18px; padding:14px 16px; }
+  .zKopf { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:19px; font-weight:700; }
+  .zKopf b { font-size:26px; }
+  #zMin,#zText { color:var(--g); font-size:15px; font-weight:600; }
+  .zLeiste { display:block; height:10px; border-radius:5px; background:var(--bg); overflow:hidden; margin:10px 0 14px; }
+  .zLeiste i { display:block; height:100%; background:var(--gruen); border-radius:5px; transition:width .3s; }
+  #zText { display:block; margin-bottom:8px; }
+  #zWeg { justify-content:flex-start; gap:10px; }
+  #zWeg b { flex:1; text-align:center; background:var(--bg); border-radius:14px; padding:12px 4px; font-size:30px; }
+}
+@media (min-width:700px) and (min-height:600px) and (orientation:portrait) { #info { flex-direction:row; max-width:none; margin:4px 0 0; } .av { flex:1; } #ziel { flex:1.5; } .stand,#wuerfe,#tafel { max-width:none; } }
+@media (min-width:700px) and (min-height:600px) and (orientation:landscape) { .stand,#wuerfe,#tafel,#info { max-width:640px; } }
 .rechts { position:relative; flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; }
 #brett { width:100%; height:100%; min-height:0; display:flex; justify-content:center; }
 #brett svg { width:100%; height:100%; }

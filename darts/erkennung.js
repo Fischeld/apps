@@ -558,8 +558,8 @@ function mitte(L) {
   return { width: L[0].width, height: L[0].height, data: D };
 }
 class Ablauf {
-  constructor(o) { Object.assign(this, o); this.neuStart(); }
-  neuStart() { this.leer = null; this.ref = null; this.refK = null; this.vorK = null; this.still = 0; this.darts = 0; this.zieht = false; this.gemeldet = 0; this.warten = 0; this.p = null; this.refS = this.refGS = null; this.unruhe = 0; this.puffer = []; this.reihe = []; this.versuch = 0; this.grund = ''; }
+  constructor(o) { this.jetzt = () => Date.now(); Object.assign(this, o); this.neuStart(); }
+  neuStart() { this.leer = null; this.ref = null; this.refK = null; this.vorK = null; this.still = 0; this.darts = 0; this.zieht = false; this.gemeldet = 0; this.warten = 0; this.p = null; this.refS = this.refGS = null; this.unruhe = 0; this.puffer = []; this.reihe = []; this.versuch = 0; this.grund = ''; this.null = null; }
   // Anteil veränderter Pixel (kleines Bild)
   anteil(a, b) { const u = unterschied(a, b, .9), t = Math.max(18, u.rausch * 5); let n = 0; for (let i = 0; i < u.D.length; i++) if (u.D[i] > t) n++; return n / u.D.length; }
   async tick() {
@@ -578,6 +578,7 @@ class Ablauf {
     if (!this.ref) { const b = await this.gross(); if (!b) return; this.leer = this.ref = b; this.refK = this.leerK = this.holeKlein() || k; this.puffer = []; this.reihe = []; this.still = 0; this.refS = grauStufen(this.refK); this.refGS = grauStufen(b); this.p = null; this.status('bereit'); return; }
     const a = this.anteil(this.refK, k);
     if (a < .0007) {
+      this.null = null;                        // was am Rand war, ist wieder weg: kein Fehlwurf
       // Licht ändert sich langsam: Vergleichsbild in Ruhe ab und zu erneuern
       if (this.still % 150 === 149 && !this.zieht) { const b = await this.gross(); if (b) { this.ref = b; this.refK = k; if (!this.darts) { this.leer = b; this.leerK = k; } } } this.status(this.zieht ? 'ziehen' : this.darts >= 3 ? 'voll' : 'bereit'); return; }
     if (this.warten > 0) { this.warten--; return; }
@@ -599,8 +600,15 @@ class Ablauf {
     const D = new Uint8ClampedArray(s.length); for (let i = 0, k = 0; i < c.length; i++, k += 4) if (c[i]) { D[k] = s[k] / c[i]; D[k + 1] = s[k + 1] / c[i]; D[k + 2] = s[k + 2] / c[i]; D[k + 3] = 255; }
     return { width: erst.width, height: erst.height, data: D };
   }
+  eintragen(e, alt, neu) { this.grund = e.geraten ? 'Pfeil geraten' : 'Pfeil erkannt'; if (this.darts < 3) { this.darts++; this.wurf(e.dart, { alt, neu, e }); } }
+  // Ist das, was in "vor" neu war, in "neu" immer noch da?
+  bleibt(vor, neu) {
+    const a = unterschied(this.ref, vor), b = unterschied(this.ref, neu); let n = 0, da = 0;
+    for (let i = 0; i < a.D.length; i++) if (a.D[i] > a.schwelle) { n++; if (b.D[i] > b.schwelle) da++; }
+    return n > 0 && da > n * .7;
+  }
   pruefe(neu, k, a) {
-    const merke = () => { this.ref = neu; this.refK = k; this.gemeldet = 0; };
+    const merke = () => { this.ref = neu; this.refK = k; this.gemeldet = 0; this.null = null; };
     // Zu viel auf einmal anders: jemand steht davor, oder die Kamera ist verrutscht
     const zuViel = () => { this.grund = 'Zu viel auf einmal anders'; this.status('verdeckt'); this.warten = 3; if (++this.gemeldet % 8 === 0) this.verschoben(); };
     // Alle Darts weg? Dann sieht das Board wieder aus wie leer.
@@ -616,14 +624,24 @@ class Ablauf {
       if (nach < vor * .5) { merke(); this.zieht = true; this.status('ziehen'); return; }
     }
     if (this.zieht) { merke(); return; }
+    // Wartet ein möglicher Fehlwurf und steckt jetzt noch ein Pfeil mehr? Dann war der erste echt: beide eintragen.
+    if (this.null && this.anteil(this.null.k, k) > .0007 && this.bleibt(this.null.neu, neu)) {
+      const w = this.null, z = findeDart(w.neu, neu, this.H, this.kam, this.leer);
+      if (z.dart) { const alt = this.ref; this.ref = w.neu; this.refK = w.k; this.null = null; this.eintragen(w.e, alt, w.neu); return this.pruefe(neu, k, this.anteil(this.refK, k)); }
+    }
     let e = findeDart(this.ref, neu, this.H, this.kam, this.leer);
     // Etwas Dartgroßes ist neu, passt aber nicht gut zum Modell: noch zweimal schauen, dann trotzdem eintragen
     if (!e.dart && e.flaeche < 9000 && ++this.versuch < 3) { this.grund = 'Änderung gesehen, schaue genauer'; this.warten = 1; return; }
     if (!e.dart && e.flaeche < 9000) { e = findeDart(this.ref, neu, this.H, this.kam, this.leer, true); if (e.dart) e.geraten = true; }
     this.versuch = 0;
+    // Eine 0 erst werten, wenn dasselbe lange genug an derselben Stelle bleibt. Ein Arm oder Schatten am Rand
+    // sieht kurz genauso aus wie ein Pfeil neben dem Board.
+    if (e.dart && e.flaeche < 16000 && !e.dart.punkte) {
+      const w = this.null, n = this.jetzt(), gleich = w && Math.hypot(w.e.dart.x - e.dart.x, w.e.dart.y - e.dart.y) < 25;
+      if (!gleich || n - w.seit < (e.geraten ? 9000 : 6000)) { this.null = { seit: gleich ? w.seit : n, neu, k, e }; this.grund = 'Daneben? Warte kurz ab'; this.warten = 2; this.status('bereit'); return; }
+    }
     if (e.dart && e.flaeche < 16000) {
-      const alt = this.ref; merke(); this.grund = e.geraten ? 'Pfeil geraten' : 'Pfeil erkannt';
-      if (this.darts < 3) { this.darts++; this.wurf(e.dart, { alt, neu, e }); }
+      const alt = this.ref; merke(); this.eintragen(e, alt, neu);
     } else if (e.flaeche < 9000) { this.grund = 'Änderung zu klein für einen Pfeil'; if (this.verworfen) this.verworfen({ alt: this.ref, neu }); merke(); }
     else zuViel();
   }
