@@ -113,7 +113,7 @@ function kinoOrdne(da, ich, fremd) {
   for (const v of [video, fern, fern2]) { const i = Q.findIndex(q => q.v === v); v.hidden = i < 0; if (i < 0) continue; if (v !== video && v.paused) v.play().catch(() => {}); Q[i].o = legeVideo(v, Q[i].l, $(i ? 'kiKlein' : 'kiGross').getBoundingClientRect(), i ? 16 : 0); }
   const q = $('spur'); q.hidden = !Q[0]; if (!Q[0]) return true;
   const r = $('kiGross').getBoundingClientRect(), d = devicePixelRatio || 1, x = q.getContext('2d'); Object.assign(q.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  q.width = r.width * d; q.height = r.height * d; x.scale(d, d); x.font = '800 20px system-ui'; x.lineWidth = 2.5;
+  q.width = r.width * d; q.height = r.height * d; x.scale(d, d);
   punkte(x, r, Q[0].o, Q[0].l.H, true); return true;
 }
 function kinoText() {
