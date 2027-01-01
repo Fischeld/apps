@@ -118,7 +118,7 @@ const eText = t => { if ($('eText').textContent !== t) $('eText').textContent = 
 function beurteile(voll) {
   const k = E.kamera(lage.H, lage.W, lage.Hh), m = E.wende(lage.H, 0, 0), r = E.wende(lage.H, 170, 0), u = E.wende(lage.H, 0, 170);
   const gross = Math.max(Math.hypot(r[0] - m[0], r[1] - m[1]), Math.hypot(u[0] - m[0], u[1] - m[1]));
-  eText(voll > .025 ? 'Stecken noch Darts? Erst rausziehen' : k.winkel < 26 ? 'Gefunden. Stell das Handy weiter zur Seite' : k.winkel > 54 ? 'Gefunden. Stell das Handy weiter nach vorne' : gross < 190 ? 'Gefunden. Geh näher ran' : 'Board gefunden ✓');
+  eText(voll > .025 ? 'Stecken noch Darts? Erst rausziehen' : k.winkel < 26 ? 'Gefunden. Stell das Handy weiter zur Seite' : k.winkel > 54 ? 'Gefunden. Stell das Handy weiter nach vorne' : gross < 190 ? 'Gefunden. Geh viel näher ran, die Scheibe soll das Bild füllen' : 'Board gefunden ✓');
 }
 function handModus(an) {
   const W = video.videoWidth, H = video.videoHeight, r = Math.min(W, H) * .33;
@@ -433,7 +433,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V9 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V10 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {
