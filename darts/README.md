@@ -4,7 +4,7 @@ Live: https://fischeld.github.io/apps/darts/ · Steeldart, 301/501/Training, 1 b
 
 - `erkennung.js`: reine Bildverarbeitung, ohne DOM (läuft auch in Node).
   - `findeBoard`: sucht die roten Felder der Doppel- und Triple-Ringe (Ellipse per RANSAC), rechnet die Perspektive (Homographie) und rastet mit `verfeinere` auf die Feldgrenzen ein.
-  - `findeDart`: vergleicht vorher/nachher, trennt Schatten ab, prüft Linien gegen ein 3D-Modell eines Darts (150 mm) und sucht das vordere Ende. Ergebnis in mm auf dem Board plus `linie` (für später: zwei Kameras, Schnittpunkt der Linien = Spitze).
+  - `findeDart`: vergleicht vorher/nachher, trennt Schatten ab, prüft Linien gegen ein 3D-Modell eines Darts (150 mm) und sucht das vordere Ende. Ergebnis in mm auf dem Board plus `linie` (für zwei Kameras, siehe `vereine`).
   - `kappe`: schneidet den Schatten ab. Er beginnt genau an der Spitze und läuft oft in Richtung des Pfeils weiter, sonst landet die Spitze bis 20 mm zu weit. Getestet mit einem echten Video (21 Würfe, `mess.js`, Projektdateien darts/simulator/video, nicht ins öffentliche Repo).
   - `findeBoard` probiert drei Rot-Schwellen, weil Beige in warmem Licht rötlich wirkt.
   - `Ablauf`: still / Bewegung / neuer Dart / Darts gezogen / Kamera verrutscht.
@@ -18,6 +18,10 @@ Live: https://fischeld.github.io/apps/darts/ · Steeldart, 301/501/Training, 1 b
   - Namen melden beide selbst, sie gehören nicht zum Zähler. `lage` (Board im Bild) wird mitgeschickt, damit der andere das Video aufs Board zuschneiden kann.
   - Neu laden: „Online Party fortsetzen“, bis 6 Stunden (`darts.party`).
   - Bei inkompatiblen Änderungen `VERSION` in `netz.js` erhöhen. Test: `party.js` mit `broker.js` (Projektdateien darts/simulator).
+- Zweite Kamera (`kamera2.js`): Startseite → „Zweite Kamera“ zeigt QR-Code (selbst gebaut, `qrCode`) und Code, Link `#kamera=CODE`. Das zweite Handy ist Gast einer eigenen `Party` ohne Spielstand und schickt nur Würfe (`t: 'kam'`, mit `nr`, weil ohne WebRTC jeder Vermittler die Nachricht einmal bringt).
+  - `sieht('a'|'b', …)` ordnet die Meldungen beider Kameras einander zu: kurz warten (1,3 s / 2,6 s), dann gemeinsam oder allein eintragen. Kommt die zweite Meldung später, wird der Wurf nachgebessert, nie doppelt gezählt. „Daneben“ nur von der zweiten Kamera zählt nicht.
+  - `vereine` (erkennung.js): Schnitt der beiden Pfeil-Linien. Simulation mit 120 Würfen: 95 % richtig statt 85 %, typischer Fehler 0,5 statt 1,2 mm (`zwei.js`). Ganzer Ablauf: `kam2.js`.
+  - Fällt das zweite Handy aus, geht es mit einer Kamera weiter. Der Code bleibt gespeichert, es findet von selbst zurück.
 - Ablauf der Seiten: Spielart → Players/Game oder Lobby → Kamera (Play) → Spiel. „Ohne Kamera“ spielt mit Zahlenfeld.
 - Namen: normale Textfelder (`namensfeld`) mit der Handy-Tastatur. Die Seiten mit Feldern (`.formular`) sind normale scrollende Seiten ohne `fest`, ohne Video und ohne `user-select:none`. Bleibt die Tastatur zu, zeigt `.tastInfo` einen Code (T Tipps, C Klicks, F Fokus, B Fokus verloren, A Feld aktiv, H sichtbare/ganze Höhe). T, F und A1 ohne Tastatur in der installierten App: vermutlich iOS-18-Fehler WebKit 279904, Handy neu starten oder Safari nehmen.
 - Korrektur: Tipp auf einen Wurf oder die Scheibe. Oben die drei Darts, darunter die wahrscheinlichsten Nachbarfelder (`nachbarn`), dann Single/Double/Triple und die Zahl. ＋ trägt einen übersehenen Dart nach (das Kamerabild landet dann bei den Fehlerbildern).

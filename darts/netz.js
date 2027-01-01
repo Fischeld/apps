@@ -103,6 +103,7 @@ class Party {
     if (m.t === 'st') { const s = this.stand; if (m.r > s.r || (m.r === s.r && m.k !== s.k && this.rolle === 1)) { this.stand = { r: m.r, k: m.k, d: m.d }; this.an.stand(m.d, s.d); } return; }
     if (m.t === 'foto') return this.an.foto(m.d);
     if (m.t === 'ende') { this.gesehen = 0; return this.an.ende('ende'); }
+    if (m.t === 'kam') return this.an.kam && this.an.kam(m);
     if (m.t === 'rtc') return this.rtc(m);
   }
 
