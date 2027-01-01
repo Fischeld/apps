@@ -250,11 +250,11 @@ function ordne() {
   if (fremd) { if (lebend) { o = legeVideo(fern, P.lage, r, 14); H = P.lage.H; } } else { o = legeVideo(video, lage, r, 14); H = lage.H; }
   if (!o) return;
   const q = $('spur'), d = devicePixelRatio || 1, x = q.getContext('2d'); Object.assign(q.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  q.width = r.width * d; q.height = r.height * d; x.scale(d, d); x.font = '800 15px system-ui'; x.lineWidth = 2.5;
+  q.width = r.width * d; q.height = r.height * d; x.scale(d, d);
   punkte(x, r, o, H, g);
 }
-function punkte(x, r, o, H, g) {               // Treffer übers laufende Bild zeichnen
-  S.wurf.forEach(v => { if (v.x === undefined) return; const p = E.wende(H, v.x, v.y), X = o.L + p[0] * o.s - r.left, Y = o.T + p[1] * o.s - r.top; x.strokeStyle = '#ffc53d'; x.beginPath(); x.arc(X, Y, g ? 9 : 5, 0, 7); x.stroke(); if (g) { x.strokeStyle = '#000'; x.lineWidth = 4; x.strokeText(kurz(v.name), X + 13, Y + 5); x.lineWidth = 2.5; x.fillStyle = '#ffc53d'; x.fillText(kurz(v.name), X + 13, Y + 5); } });
+function punkte(x, r, o, H, g) {               // Treffer als kleine türkise Punkte übers laufende Bild
+  S.wurf.forEach(v => { if (v.x === undefined) return; const p = E.wende(H, v.x, v.y); x.beginPath(); x.arc(o.L + p[0] * o.s - r.left, o.T + p[1] * o.s - r.top, g ? 4.5 : 2.8, 0, 7); x.fillStyle = '#19e6d6'; x.strokeStyle = '#00302d'; x.lineWidth = 1; x.fill(); x.stroke(); });
 }
 addEventListener('resize', () => ordne());
 function zeigeStatus() {
@@ -439,7 +439,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V12 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V13 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {
@@ -542,7 +542,7 @@ function brett(W) {
   const da = W.filter(Boolean), l = da[da.length - 1];
   return `<svg viewBox="-224 -224 448 448" role="img" aria-label="${l ? 'Zuletzt ' + sicher(l.name) : 'Dartboard'}">${grund}` +
     da.map(w => leuchte(w, w === l ? ' class="neu"' : ' opacity=".5"')).join('') +
-    da.map(w => { if (w.x === undefined) return ''; const r = Math.hypot(w.x, w.y) || 1, f = Math.min(216, r) / r; return `<circle cx="${(w.x * f).toFixed(1)}" cy="${(w.y * f).toFixed(1)}" r="${w === l ? 8 : 6}" fill="#fff" stroke="#000" stroke-width="2.5"/>`; }).join('') +
+    da.map(w => { if (w.x === undefined) return ''; const r = Math.hypot(w.x, w.y) || 1, f = Math.min(216, r) / r; return `<circle cx="${(w.x * f).toFixed(1)}" cy="${(w.y * f).toFixed(1)}" r="5" fill="#19e6d6" stroke="#00302d" stroke-width="1.2"/>`; }).join('') +
     (l ? `<text x="-222" y="-180" fill="#ffc53d" font-size="54" font-weight="900" letter-spacing="-2">${sicher(kurz(l.name))}</text>` : '') + '</svg>';
 }
 
