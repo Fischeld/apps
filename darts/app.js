@@ -5,14 +5,14 @@ const sicher = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt
 
 /* ---------- Gespeichertes ---------- */
 const KEY = 'darts.v1';
-let einst = { modus: 501, doppel: true, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false };
+let einst = { modus: 501, doppel: true, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false, zwei: '', hilft: null };
 try { Object.assign(einst, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* kaputt: Standard */ }
 if (einst.ich === null) einst.ich = einst.namen[0] || '';
 const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(einst)); } catch (e) { /* voll/privat */ } };
 
 function zeige(id) {
-  for (const s of ['start', 'aufbau', 'online', 'lobby', 'einrichten', 'spiel', 'sieg']) $(s).hidden = s !== id;
-  $('korrektur').hidden = $('namen').hidden = true; fest(!['aufbau', 'online', 'lobby'].includes(id)); ordne();
+  for (const s of ['start', 'aufbau', 'online', 'lobby', 'einrichten', 'spiel', 'sieg', 'zwei', 'hilfe']) $(s).hidden = s !== id;
+  $('korrektur').hidden = $('namen').hidden = true; fest(!['aufbau', 'online', 'lobby', 'zwei'].includes(id)); ordne();
 }
 
 const fest = an => { document.documentElement.classList.toggle('fest', an); scrollTo(0, 0); };
@@ -23,6 +23,7 @@ function startseite() {
   $('teilen').hidden = !fehlerbilder.length;
   $('teilen').textContent = `${fehlerbilder.length} Fehlerbild${fehlerbilder.length === 1 ? '' : 'er'} teilen`;
   const p = gemerkt(); $('fortsetzen').hidden = !p; if (p) $('fortsetzen').textContent = 'Online Party fortsetzen';
+  const h = einst.hilft && Date.now() - einst.hilft.zeit < 12 * 3600e3; $('hilfeWeiter').hidden = !h; $('zweiKnopf').querySelector('b').textContent = einst.zwei ? 'An' : 'Aus';
   $('meldung').hidden = true; zeige('start');
 }
 let art = 'solo';                              // solo | lokal | online
@@ -96,6 +97,7 @@ let eLauf = 0, hand = null, zug = -1, eFertig = null;
 async function einrichten() {
   if (!await kameraAn()) return confirm('Ohne Kamera spielen und die Würfe selbst eintippen?') ? 'ohne' : false;
   wachBleiben();
+  zweiAn(); $('eOhne').hidden = !!hilft; $('ePasst').textContent = hilft ? 'Fertig' : 'Play';
   zeige('einrichten'); lage = null; handModus(false);
   const nr = ++eLauf; let leer = 0;
   eText('Board suchen …');
@@ -190,10 +192,10 @@ async function erkennungAn() {
   ab = new E.Ablauf({
     holeKlein: () => { const b = bild(aus, aus.kw, aus.kh); if (b) lebt(b); return b; },
     holeGross: async j => { if (j) await warte(40); return bild(aus, aus.gw, aus.gh); },
-    status: s => { kStatus = s; zeigeStatus(); },
-    wurf: (d, b) => darf() && wurf({ name: d.name, feld: d.feld, mal: d.mal, punkte: d.punkte, x: d.x, y: d.y, unsicher: d.draht < 2 || b.e.guete < 1.3 || !!b.e.geraten }, b),
-    verworfen: b => merkeFehler(b, null, null),
-    leerGeraeumt: () => { if (!$('korrektur').hidden) kWeiter = true; else if (S && $('sieg').hidden && S.wurf.length) naechster(); },
+    status: s => { kStatus = s; zeigeStatus(); if (hilft) hilfeStand(); },
+    wurf: (d, b) => { const q = { ...d, guete: b.e.guete, geraten: !!b.e.geraten }; if (hilft) hilfeWurf(q); else sieht('a', q, b); },
+    verworfen: b => hilft || merkeFehler(b, null, null),
+    leerGeraeumt: () => { if (hilft) return hilft.sende({ t: 'kam', nr: Netz.zufall(8), was: 'leer' }); loese(); if (!$('korrektur').hidden) kWeiter = true; else if (S && $('sieg').hidden && S.wurf.length) naechster(); },
     verschoben: () => {
       const b = bild(), f = b && E.findeBoard(b);
       if (!f) return;                          // jemand steht davor: einfach warten
@@ -219,7 +221,7 @@ let kStatus = '', verrutscht = false, fehlerText = '';
 function zeigeDiag() {
   if (!ab || !S || !darf()) return; const d = takte.length > 2 ? (takte.length - 1) / (takte[takte.length - 1] - takte[0]) * 1000 : 0;
   const t = fehlerText ? 'Fehler: ' + fehlerText : steht > 8 ? 'Kamera steht still, starte neu' : !ab.ref ? 'Merke mir das leere Board …' : (kStatus === 'bewegung' ? 'Bewegung im Bild' : kStatus === 'weg' ? 'Board nicht gefunden' : kStatus === 'verdeckt' ? 'Board verdeckt' : ab.zieht ? 'Warte, bis alle Darts weg sind' : 'Schaue aufs Board') + (ab.grund ? ' · zuletzt: ' + ab.grund : '');
-  const z = `${t} (${d.toFixed(0)}/s)`; if ($('diag').textContent !== z) $('diag').textContent = z;
+  const z = `${t} (${d.toFixed(0)}/s)${zwei ? ' · ' + zweiText() : ''}`; if ($('diag').textContent !== z) $('diag').textContent = z;
 }
 /* Echtes und virtuelles Board: eins groß, eins klein. Online zeigt „echt“ immer das Board, an dem gerade geworfen wird. */
 // Legt ein laufendes Video so über das Rechteck r, dass das Board darin formatfüllend liegt
@@ -300,7 +302,7 @@ function wurf(w, b) {
   schnapp(); S.wurf.push(w); bilder[S.wurf.length - 1] = b || null;
   const r = rechne(); S.bust = r.bust; zeichne();
   // Steckt gar kein Dart (alle daneben), gibt es nichts zu ziehen: von selbst weiter
-  if (S.wurf.length === 3 && !r.aus && ab && !ab.darts) { const n = verlauf.length; setTimeout(() => { if (S && verlauf.length === n && S.wurf.length === 3 && $('korrektur').hidden) naechster(); }, 2500); }
+  if (S.wurf.length === 3 && !r.aus && ab && !ab.darts && !S.wurf.some(w => w.zwei)) { const n = verlauf.length; setTimeout(() => { if (S && verlauf.length === n && S.wurf.length === 3 && $('korrektur').hidden) naechster(); }, 2500); }
   if (r.aus) return gewonnen();
   if (!einst.ansage || !stimme) ton(r.bust ? 'bust' : w.mal === 3 || w.punkte >= 25 ? 'gut' : w.punkte ? 'treffer' : 'null');
   else if (S.wurf.length < 3 && !r.bust) ton(w.punkte ? 'treffer' : 'null');
@@ -433,7 +435,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V10 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V11 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {
@@ -687,6 +689,4 @@ function fotoSchicken(wurf) {
   netz.sende({ t: 'foto', d: fc.toDataURL('image/jpeg', .55).split(',')[1] });
 }
 
-startseite();
-{ const c = Netz.liesCode(location.hash.startsWith('#party=') ? location.hash : ''); if (c) { history.replaceState(null, '', location.pathname + location.search); onlineSeite(c); } }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

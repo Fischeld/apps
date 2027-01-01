@@ -22,12 +22,14 @@
   <div class="logo"><img src="icon-512.png" alt="" width="150" height="150"><h1>Darts</h1></div>
   <p class="hinweis" id="meldung" role="status" hidden></p>
   <button class="haupt" id="fortsetzen" hidden></button>
+  <button class="haupt" id="hilfeWeiter" hidden>Als zweite Kamera starten</button>
   <button class="modus rot" id="lokal"><b>Local Party</b><span>Ein Board, abwechselnd je 3 Darts</span></button>
   <button class="modus gruen" id="online1"><b>Online Party</b><span>Jeder zu Hause am eigenen Board, live verbunden</span></button>
   <button class="modus" id="solo"><b>Solo</b><span>Alleine spielen</span></button>
   <label class="schalter"><input type="checkbox" id="stimme"> Ansager</label>
+  <button class="zeigt" id="zweiKnopf">Zweite Kamera <b>Aus</b></button>
   <button class="leise" id="teilen" hidden></button>
-  <p class="tipp">Version 10</p>
+  <p class="tipp">Version 11</p>
 </section>
 
 <section id="aufbau" class="formular" hidden>
@@ -62,6 +64,31 @@
   <div class="karte" id="lSpiel"><div class="zeile" id="lModus"></div><div class="zeile" id="lAusgang"></div></div>
   <p class="hinweis" id="lInfo" hidden></p>
   <button class="haupt" id="lKamera">Weiter zur Kamera</button>
+</section>
+
+<section id="zwei" class="formular" hidden>
+  <div class="kopf"><button class="rund" id="zZurueck" aria-label="Zurück">‹</button><h2>Zweite Kamera</h2></div>
+  <p class="tipp links0">Zwei Handys schauen von links und rechts aufs selbe Board. So stimmen die Treffer genauer, und verdeckte Pfeile fallen kaum noch durch.</p>
+  <div class="karte"><label class="schalter gross">Zwei Kameras benutzen <input type="checkbox" id="zSchalter" role="switch"></label></div>
+  <div class="karte mitte" id="zHaupt" hidden>
+    <p><b>Scanne das mit der Kamera vom zweiten Handy</b></p>
+    <div id="zQr"></div>
+    <p class="tipp">oder dort unter „Zweite Kamera“ den Code eingeben</p>
+    <div id="zCode"></div>
+    <div class="mit stand2"><i id="zPunkt"></i><span id="zStand" role="status"></span></div>
+    <button class="haupt" id="zFertig">Fertig</button>
+  </div>
+  <div class="karte" id="zHilfe">
+    <p class="tipp">Dieses Handy soll die zweite Kamera sein?</p>
+    <div class="sp"><label class="feld"><input type="text" id="zEingabe" placeholder="Code" maxlength="200" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Code vom Hauptgerät"></label></div>
+    <p class="tipp" id="zFehler" role="alert" hidden>Das ist kein gültiger Code</p>
+    <button class="haupt zwei" id="zHelfen">Verbinden</button>
+  </div>
+</section>
+
+<section id="hilfe" class="seite" hidden>
+  <div class="hinweis" id="hStand" role="status"></div>
+  <div class="unten"><p class="hinweis klar" id="hInfo"></p><button class="klein" id="hEnde">Beenden</button></div>
 </section>
 
 <section id="einrichten" class="seite" hidden>
@@ -123,5 +150,6 @@
 <script src="erkennung.js"></script>
 <script src="netz.js"></script>
 <script src="app.js"></script>
+<script src="kamera2.js"></script>
 </body>
 </html>

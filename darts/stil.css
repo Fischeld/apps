@@ -66,6 +66,22 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
 .schalter { display:flex; gap:10px; align-items:center; justify-content:center; color:var(--g); min-height:44px; }
 .schalter input { width:22px; height:22px; accent-color:var(--gruen); }
 
+.zeigt { min-height:52px; border-radius:14px; background:var(--k); border:1px solid var(--l); font-weight:700; padding:0 18px; display:flex; align-items:center; justify-content:space-between; }
+.zeigt b { color:var(--g); }
+.zeigt b::after { content:' ›'; }
+.schalter.gross { justify-content:space-between; color:var(--t); font-weight:750; font-size:19px; min-height:48px; padding:0 6px; }
+.schalter.gross input { width:30px; height:30px; }
+#zwei > * { flex:none; }
+#zQr svg { width:min(64vw,40vh,300px); border-radius:14px; display:block; margin:0 auto; }
+#zCode { font-size:32px; font-weight:900; letter-spacing:.04em; user-select:text; -webkit-user-select:text; }
+.stand2 { justify-content:center; }
+.stand2 span { color:var(--t); font-weight:650; }
+.stand2 i { flex:none; }
+#hilfe { background:none; justify-content:space-between; }
+#hilfe .hinweis { background:#0b0d10d9; border-radius:14px; padding:12px 16px; color:#7ff0b0; }
+#hilfe .hinweis.weg { color:var(--gelb); }
+#hilfe .hinweis.klar { font-size:17px; color:var(--t); }
+
 #einrichten { background:none; justify-content:space-between; }
 #overlay { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
 .oben,.unten { position:relative; z-index:1; }

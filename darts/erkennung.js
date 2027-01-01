@@ -570,12 +570,31 @@ function findeDart(alt, neu, H, kam, leer, zwang) {
   if (laenge < (zwang ? 8 : 18)) return { ...info, dart: null, laenge };
   return { ...info, laenge, guete: best.s, dart: { x: bo[0], y: bo[1], linie, bild: spitze, achse, ...werte(bo[0], bo[1]), draht: drahtAbstand(bo[0], bo[1]) } };
 }
+
+/* Zwei Kameras sehen denselben Pfeil. Jede kennt die Linie des Pfeils quer sehr genau (etwa 1,5 mm), längs nur grob
+   (etwa 6 mm, manchmal ganz falsch: Schatten, verdeckte Spitze). Zusammen ergibt der Schnitt der beiden Linien die Spitze.
+   Kleinste Quadrate, nach diesen Genauigkeiten gewichtet; liegen die Linien fast gleich, wird es von selbst ein Mittelwert.
+   Passt das nicht zusammen, zählt im zweiten Anlauf fast nur noch der Schnittpunkt.
+   a, b: { x, y, linie, geraten }. Ergebnis null: die beiden meinen nicht dieselbe Stelle. */
+function vereine(a, b) {
+  for (const [laengs, grenze] of [[6, 12], [60, 95]]) {
+    const t = [a, b].map(d => { const x = d.x - d.linie[0], y = d.y - d.linie[1], l = Math.hypot(x, y) || 1, k = d.geraten ? 3 : 1; return { d, u: x / l, v: y / l, wl: 1 / (laengs * k) ** 2, wq: 1 / (1.5 * k) ** 2 }; });
+    if (laengs > 6 && Math.abs(t[0].u * t[1].v - t[0].v * t[1].u) < .35) return null;      // Linien fast gleich: kein brauchbarer Schnittpunkt
+    let A = 0, B = 0, C = 0, P = 0, Q = 0;
+    for (const { d, u, v, wl, wq } of t) { const a = wl * u * u + wq * v * v, b = (wl - wq) * u * v, c = wl * v * v + wq * u * u; A += a; B += b; C += c; P += a * d.x + b * d.y; Q += b * d.x + c * d.y; }
+    const det = A * C - B * B, x = (P * C - Q * B) / det, y = (Q * A - P * B) / det;
+    if (t.every(({ d, u, v }) => { const ex = x - d.x, ey = y - d.y, k = d.geraten ? 2 : 1; return Math.abs(ex * u + ey * v) < grenze && Math.abs(ey * u - ex * v) < 4 * k; })) return { x, y, ...werte(x, y), draht: drahtAbstand(x, y) };
+  }
+  return null;
+}
+
 function dehne(m, W, H, r) {
   const a = new Uint8Array(W * H), b = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) { let bis = -1; for (let x = 0; x < W + r; x++) { if (x < W && m[y * W + x]) bis = x + 2 * r; const z = x - r; if (x <= bis && z >= 0) a[y * W + z] = 1; if (x < r && x < W && m[y * W + x]) for (let k = 0; k <= Math.min(W - 1, x + r); k++) if (k >= x - r) a[y * W + k] = 1; } }
   for (let x = 0; x < W; x++) { let bis = -1; for (let y = 0; y < H + r; y++) { if (y < H && a[y * W + x]) bis = y + 2 * r; const z = y - r; if (y <= bis && z >= 0) b[z * W + x] = 1; } }
   return b;
 }
+
 
 /* ---------- Ablauf: still / Bewegung / Wurf / Darts gezogen ---------- */
 // holeKlein() und holeGross() liefern Bilder desselben Ausschnitts. H: Board->großer Ausschnitt.
@@ -678,5 +697,5 @@ class Ablauf {
   }
 }
 
-root.Erkennung = { FELDER, R, ANKER, polar, homographie, mal, inv, wende, ausAnkern, zuAnkern, werte, drahtAbstand, findeBoard, verfeinere, passung, belegt, kamera, unterschied, findeDart, verkleinere, grauStufen, deckung, lege, Ablauf };
+root.Erkennung = { FELDER, R, ANKER, polar, homographie, mal, inv, wende, ausAnkern, zuAnkern, werte, drahtAbstand, findeBoard, verfeinere, passung, belegt, kamera, unterschied, findeDart, vereine, verkleinere, grauStufen, deckung, lege, Ablauf };
 })(typeof window !== 'undefined' ? window : globalThis);
