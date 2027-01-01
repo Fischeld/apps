@@ -138,22 +138,25 @@ function gebiete(maske, W, H, min) {
 }
 
 /* ---------- Board finden ---------- */
-const istRot = (r, g, b) => r > 45 && r > 1.45 * g && r > 1.35 * b;
+// k: ab wann Rot als Rot gilt. In warmem Licht sind auch die hellen Felder rötlich, dann hilft nur ein strengeres k.
+const istRot = (r, g, b, k = 1.45) => r > 45 && r > k * g && r > (k - .1) * b;
 const istGruen = (r, g, b) => g > 25 && g > 1.12 * r && g > 1.02 * b;
 // Anteil der Ringfelder mit der richtigen Farbe, 0..1
-function passung(bild, H) {
+function passung(bild, H, k) {
+  if (!k) return Math.max(...[1.45, 1.8, 2.2].map(k => passung(bild, H, k)));   // warmes Licht: Beige wirkt rötlich
   const o = [0, 0, 0]; let gut = 0, n = 0;
   for (let s = 0; s < 20; s++) for (const r of [103, 166]) for (const dw of [-5, 0, 5]) {
     const p = polar(r, s * 18 + dw), q = wende(H, p[0], p[1]); n++;
     if (!probe(bild, q[0], q[1], o)) continue;
-    if (s % 2 === 0 ? istRot(...o) : istGruen(...o)) gut++;
+    if (s % 2 === 0 ? istRot(...o, k) : istGruen(...o)) gut++;
   }
   return gut / n;
 }
-function findeBoard(voll) {
+function findeBoard(voll) { let b = null; for (const k of [1.45, 1.8, 2.2]) { const f = sucheBoard(voll, k); if (f && f.guete > .85) return f; if (f && (!b || f.guete > b.guete)) b = f; } return b; }
+function sucheBoard(voll, k) {
   const f = Math.max(1, Math.max(voll.width, voll.height) / 800), b = verkleinere(voll, f), W = b.width, H = b.height;
   const rot = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) rot[i] = istRot(b.data[i * 4], b.data[i * 4 + 1], b.data[i * 4 + 2]) ? 1 : 0;
+  for (let i = 0; i < W * H; i++) rot[i] = istRot(b.data[i * 4], b.data[i * 4 + 1], b.data[i * 4 + 2], k) ? 1 : 0;
   const P = gebiete(rot, W, H, 8).liste.filter(g => g.n < W * H * .02).sort((a, c) => c.n - a.n).slice(0, 45);
   if (P.length < 7) return null;
   let best = null, samen = 7;
@@ -171,7 +174,7 @@ function findeBoard(voll) {
     const von = ein.map((p, i) => polar(166, Math.round((w0[i] - ph) / 36) * 36)), nach = ein.map(p => [p.x, p.y]);
     if (new Set(von.map(String)).size < 6) continue;
     let h = homographie(von, nach); if (!h) continue;
-    let g = passung(b, h);
+    let g = passung(b, h, k);
     if (!best || g > best.g) best = { g, h, n: ein.length };
     if (g > .93) break;
   }
@@ -179,7 +182,7 @@ function findeBoard(voll) {
   let h = mal([f, 0, 0, 0, f, 0, 0, 0, 1], best.h);
   const v = verfeinere(voll, h, 8);
   if (v) h = v.H;
-  const g = passung(voll, h);
+  const g = passung(voll, h, k);
   return g < .6 ? null : { H: norm(h), guete: g };
 }
 function ellipse(p, skala) {
@@ -512,6 +515,31 @@ function findeDart(alt, neu, H, kam, leer, zwang) {
   const t0 = best.t - best.lg, tMax = best.t + 22 * pxmm, tMin = best.t - 25 * pxmm;
   const halb = 2.6 * pxmm + 1;
   // 3) Feinsuche: Profil entlang der Achse, quer wird der Schwerpunkt genommen und die Achse nachgeführt
+  // Der Schatten fängt genau an der Spitze an und läuft oft fast in Richtung des Pfeils weiter. Der Pfeil deckt das Board
+  // ab (fast schwarz), der Schatten dunkelt es nur ab. Dazwischen liegt die dünne Spitze als schwächste Stelle.
+  const kappe = ende => {
+    const lg = best.lg, P = [];
+    for (let t = t0; t <= ende; t += 1) {
+      let m = 0, j = 0; for (let q = -halb; q <= halb; q += 1) { const x = Math.round(px + dx * t - dy * q), y = Math.round(py + dy * t + dx * q), i = y * W + x; if (x >= 0 && y >= 0 && x < W && y < Hh && D[i] > m) { m = D[i]; j = i; } }
+      const k = j * 4, a = Math.max(alt.data[k], alt.data[k + 1], alt.data[k + 2]), b = Math.max(neu.data[k], neu.data[k + 1], neu.data[k + 2]);
+      P.push({ t, m, r: a * u.licht > 85 && m > tief ? b / a : null });
+    }
+    const hell_ = P.filter(p => p.r !== null && p.t > t0 + .3 * lg).map(p => p.r).sort((a, c) => a - c); if (hell_.length < .15 * lg) return ende;
+    // Zwei Gruppen: Pfeil (dunkel) und Schatten (heller). Liegen sie zu nah beieinander, gibt es keinen Schatten zum Abschneiden.
+    let c0 = hell_[Math.floor(hell_.length * .1)], c1 = hell_[Math.floor(hell_.length * .9)];
+    for (let it = 0; it < 6; it++) { const g = (c0 + c1) / 2, A = hell_.filter(v => v <= g), B = hell_.filter(v => v > g); if (!A.length || !B.length) break; c0 = A.reduce((u, v) => u + v) / A.length; c1 = B.reduce((u, v) => u + v) / B.length; }
+    if (c1 - c0 < .1 || c0 > .62) return ende;
+    const ro = (c0 + c1) / 2;
+    let z = -1; for (let i = 2; i < P.length; i++) if ([0, 1, 2].every(k => P[i - k].r !== null && P[i - k].r < ro)) z = i;
+    if (z < 0) return ende;
+    const rest = P.slice(z + 1), n = rest.length, bis = Math.min(n, Math.round(.16 * lg)); if (n < .09 * lg || rest.slice(0, bis).filter(p => p.r !== null).length < bis * .6) return ende;
+    let tm = 0; for (let i = 1; i < bis; i++) if (rest[i].m < rest[tm].m) tm = i;
+    const spaeter = Math.max(...rest.slice(tm).map(p => p.m));
+    if (spaeter < rest[tm].m * 1.15 && n < .26 * lg) return ende;
+    if (rest[tm].m < 18) return ende;            // die Stahlspitze selbst bleibt sichtbar; ganz weg heißt dunkler Grund, nicht Spitze
+    if (rest[tm].t - t0 < .7 * lg) return ende;                       // so kurz ist kein Pfeil: das war eine helle Stelle mittendrin
+    return Math.min(ende, rest[tm].t + .025 * lg);
+  };
   const laufe = () => {
     let ende = t0, frei = 0; const pkt = [], luecke = 4 * pxmm;
     for (let t = t0; t < tMax && (t < tMin || t < ende + luecke + frei); t += .5) {
@@ -520,7 +548,7 @@ function findeDart(alt, neu, H, kam, leer, zwang) {
       for (let q = -halb; q <= halb; q += .5) { const v = strich(px + dx * t - dy * q, py + dy * t + dx * q, -dy, dx); if (v > tief) { mw += v; mk += v * q; } if (v > mx) mx = v; }
       if (mx > tief) { if (t > ende) { ende = t; frei = 0; } pkt.push([t, mk / mw, Math.min(mx, 60)]); }
     }
-    return { t0, ende, pkt };
+    return { t0, ende: kappe(ende), pkt };
   };
   let L = laufe();
   for (let it = 0; it < 3; it++) {
@@ -638,7 +666,10 @@ class Ablauf {
     // sieht kurz genauso aus wie ein Pfeil neben dem Board.
     if (e.dart && e.flaeche < 16000 && !e.dart.punkte) {
       const w = this.null, n = this.jetzt(), gleich = w && Math.hypot(w.e.dart.x - e.dart.x, w.e.dart.y - e.dart.y) < 25;
-      if (!gleich || n - w.seit < (e.geraten ? 9000 : 6000)) { this.null = { seit: gleich ? w.seit : n, neu, k, e }; this.grund = 'Daneben? Warte kurz ab'; this.warten = 2; this.status('bereit'); return; }
+      if (!gleich || n - w.seit < 6000) { this.null = { seit: gleich ? w.seit : n, neu, k, e }; this.grund = 'Daneben? Warte kurz ab'; this.warten = 2; this.status('bereit'); return; }
+      // Nur geraten und nicht einmal auf dem Board: eher Licht oder Schärfe als ein Pfeil. Neues Bild merken, nichts eintragen.
+      // Ein echter Fehlwurf geht nicht verloren: beim Ziehen der Pfeile endet die Aufnahme ohnehin.
+      if (e.geraten) { this.grund = 'Änderung neben dem Board, kein Pfeil'; if (this.verworfen) this.verworfen({ alt: this.ref, neu }); merke(); return; }
     }
     if (e.dart && e.flaeche < 16000) {
       const alt = this.ref; merke(); this.eintragen(e, alt, neu);

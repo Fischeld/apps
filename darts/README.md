@@ -5,6 +5,8 @@ Live: https://fischeld.github.io/apps/darts/ · Steeldart, 301/501/Training, 1 b
 - `erkennung.js`: reine Bildverarbeitung, ohne DOM (läuft auch in Node).
   - `findeBoard`: sucht die roten Felder der Doppel- und Triple-Ringe (Ellipse per RANSAC), rechnet die Perspektive (Homographie) und rastet mit `verfeinere` auf die Feldgrenzen ein.
   - `findeDart`: vergleicht vorher/nachher, trennt Schatten ab, prüft Linien gegen ein 3D-Modell eines Darts (150 mm) und sucht das vordere Ende. Ergebnis in mm auf dem Board plus `linie` (für später: zwei Kameras, Schnittpunkt der Linien = Spitze).
+  - `kappe`: schneidet den Schatten ab. Er beginnt genau an der Spitze und läuft oft in Richtung des Pfeils weiter, sonst landet die Spitze bis 20 mm zu weit. Getestet mit einem echten Video (21 Würfe, `mess.js`, Projektdateien darts/simulator/video, nicht ins öffentliche Repo).
+  - `findeBoard` probiert drei Rot-Schwellen, weil Beige in warmem Licht rötlich wirkt.
   - `Ablauf`: still / Bewegung / neuer Dart / Darts gezogen / Kamera verrutscht.
 - `app.js`: Kamera, Einrichten, Spielregeln, Korrektur. localStorage `darts.v1`.
 - Ansager: `stimme.bin` enthält alle Ansagen als einzelne MP3 hintereinander, `stimme.json` Name → [Start, Länge] in Bytes. Englisch wie im Profi-Darts: `n57` ruhig, `e140` begeistert, dazu Sprüche. Was wann kommt, steht in `ansage`, `ansageDran` und `gewonnen`. ElevenLabs, eigene Stimme „DARTS Caller Tief“, Modell Eleven v4.
@@ -21,13 +23,13 @@ Live: https://fischeld.github.io/apps/darts/ · Steeldart, 301/501/Training, 1 b
 - Korrektur: Tipp auf einen Wurf oder die Scheibe. Oben die drei Darts, darunter die wahrscheinlichsten Nachbarfelder (`nachbarn`), dann Single/Double/Triple und die Zahl. ＋ trägt einen übersehenen Dart nach (das Kamerabild landet dann bei den Fehlerbildern).
 - Auslöser: `Ablauf` vergleicht das mittlere Bild der letzten drei (`mitte`) mit dem Vergleichsbild, damit Hände und wandernde Schatten nicht stören. Weiche Schatten gleicht `unterschied` örtlich aus. Passt etwas Dartgroßes nach drei Versuchen nicht zum Modell, wird es mit `zwang` trotzdem eingetragen („stimmt das?“).
 - Ansicht: `ordne` legt das laufende `<video>` über den Platz `#echt` (groß oder klein), `#spur` zeichnet die Treffer darüber. `#diag` zeigt, was die Erkennung gerade macht. `lebt` stößt eine eingefrorene Kamera neu an.
-- Fehlwurf: eine 0 von der Kamera zählt erst, wenn dasselbe 6 s (geraten 9 s) an derselben Stelle bleibt oder ein weiterer Pfeil dazukommt (`Ablauf.null`, `bleibt`). Sonst löst schon ein Arm am Rand eine 0 aus. Test: `null.js`.
+- Fehlwurf: eine 0 von der Kamera zählt erst, wenn dasselbe 6 s an derselben Stelle bleibt oder ein weiterer Pfeil dazukommt (`Ablauf.null`, `bleibt`). Sonst löst schon ein Arm am Rand eine 0 aus. Eine nur geratene 0 wird nie eingetragen, das ist fast immer Licht oder Schärfe. Test: `null.js`.
 - Averages (`darts.stat`, je Name, nur auf diesem Gerät): `zaehleMit` hält das laufende Spiel in `offen` und zählt es erst mit dem nächsten Spiel zu `fertig`. Online meldet jeder seinen Gesamtwert mit.
 - Idealer Weg (`weg`): wenigste Darts zuerst, dann große Felder und gute Doppel (D20, D16). Ist noch kein Checkout möglich, die Würfe, die am schnellsten hinführen. Test: `info.js`.
 - Wackeln: `deckung` legt jedes Bild auf das erste Vergleichsbild (Verschieben, Drehen, Zoom), `unterschied` gleicht flackernde Lichtstreifen und dunkle Räume aus. Ohne das reicht 1 Pixel Wackeln, und kein Wurf wird erkannt. Immer mit `stress.js` prüfen (Projektdateien darts/simulator), auch mit schwarzen Pfeilen (`schwarz.js`, `ORD=fs1`).
 - Kamera: 26 bis 54° schräg zum Board. Frontal ist die Spitze verdeckt, flacher werden die Felder zu schmal.
 - „Fehlerbilder teilen“ auf der Startseite: korrigierte Würfe als Vorher/Nachher-Bild mit Koordinaten, zum Verbessern der Erkennung.
 
-Genauigkeit in der 3D-Simulation (90 neue Würfe, 27 bis 50°): 91 % richtige Punkte, 97 % wenn der Dart mehr als 2 mm vom Draht weg ist, typischer Fehler 1,2 mm. Mit echten Darts noch nicht gemessen.
+Genauigkeit in der 3D-Simulation (90 neue Würfe, 27 bis 50°): 91 % richtige Punkte, 97 % wenn der Dart mehr als 2 mm vom Draht weg ist, typischer Fehler 1,2 mm. Echtes Video (Board nur 310 Pixel groß): 10 von 12 von Hand nachgemessenen Würfen richtig, typischer Fehler 3 mm (vorher 10 mm).
 
 Bei jeder Änderung `CACHE` in `sw.js` hochzählen (`apps-darts-vN`), dazu „Version N“ auf der Startseite.
