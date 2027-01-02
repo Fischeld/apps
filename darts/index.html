@@ -30,7 +30,19 @@
   <label class="schalter"><input type="checkbox" id="stimme"> Ansager</label>
   <button class="zeigt" id="zweiKnopf">Zweite Kamera <b>Aus</b></button>
   <button class="leise" id="teilen" hidden></button>
-  <p class="tipp">Version 13</p>
+  <p class="tipp">Version 14</p>
+</section>
+
+<nav id="reiter"><button data-r="start">🎯 Spielen</button><button data-r="statistik">📈 Statistik</button></nav>
+
+<section id="statistik" class="formular" hidden>
+  <h2>Statistik</h2>
+  <div class="stWahl" id="stWer" aria-label="Spieler"></div>
+  <div class="stWahl gleich" id="stZeit" aria-label="Zeitraum"></div>
+  <div class="stWahl" id="stTeil" aria-label="Bereich"></div>
+  <div id="stInhalt"></div>
+  <div class="stFuss"><button class="leise" id="stSichern">Statistik sichern</button><label class="leise">Sicherung laden<input type="file" id="stLaden" accept="application/json,.json" hidden></label></div>
+  <p class="tipp">Alles bleibt auf diesem Gerät. Sichere ab und zu, falls du das Gerät wechselst oder die App löschst.</p>
 </section>
 
 <section id="aufbau" class="formular" hidden>
@@ -160,6 +172,7 @@
 <script src="erkennung.js"></script>
 <script src="netz.js"></script>
 <script src="app.js"></script>
+<script src="statistik.js"></script>
 <script src="kamera2.js"></script>
 </body>
 </html>
