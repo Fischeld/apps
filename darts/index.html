@@ -30,7 +30,7 @@
   <label class="schalter"><input type="checkbox" id="stimme"> Ansager</label>
   <button class="zeigt" id="zweiKnopf">Zweite Kamera <b>Aus</b></button>
   <button class="leise" id="teilen" hidden></button>
-  <p class="tipp">Version 14</p>
+  <p class="tipp">Version 15</p>
 </section>
 
 <nav id="reiter"><button data-r="start">🎯 Spielen</button><button data-r="statistik">📈 Statistik</button></nav>
@@ -54,6 +54,7 @@
   <div class="karte">
     <div class="zeile" id="modus"></div>
     <div class="zeile" id="ausgang"></div>
+    <div class="match" id="match"></div>
   </div>
   <button class="haupt" id="los">Weiter zur Kamera</button>
 </section>
@@ -74,7 +75,7 @@
   <div class="karte mitte"><span class="tipp">Code</span><div id="lCode"></div><button class="haupt zwei" id="lEinladen">Einladung schicken</button><p class="tipp" id="lHinweis">Der Link öffnet die Party direkt. Wer die App am Home-Bildschirm hat, kann dort den Code eingeben.</p></div>
   <div class="karte" id="lLeute"></div>
   <p class="tipp" id="lNetz" role="status"></p>
-  <div class="karte" id="lSpiel"><div class="zeile" id="lModus"></div><div class="zeile" id="lAusgang"></div></div>
+  <div class="karte" id="lSpiel"><div class="zeile" id="lModus"></div><div class="zeile" id="lAusgang"></div><div class="match" id="lMatch"></div></div>
   <p class="hinweis" id="lInfo" hidden></p>
   <button class="haupt" id="lKamera">Weiter zur Kamera</button>
 </section>
@@ -116,7 +117,7 @@
 <section id="spiel" class="seite" hidden>
   <div class="links">
     <div class="kopf"><button class="rund" id="sEnde" aria-label="Spiel beenden">‹</button><div id="status" role="status"></div><button class="rund" id="sKamera" aria-label="Kamera neu einrichten">◎</button></div>
-    <div class="stand"><div><button id="name" aria-label="Spieler umbenennen"></button><div id="rest"></div></div><div id="klein" role="button" aria-label="Ansicht wechseln"><div id="echt"><img id="fernFoto" alt="Foto vom Board" hidden><span id="echtText"></span></div></div></div>
+    <div class="stand"><div><div id="matchZeile" hidden></div><button id="name" aria-label="Spieler umbenennen"></button><div id="rest"></div></div><div id="klein" role="button" aria-label="Ansicht wechseln"><div id="echt"><img id="fernFoto" alt="Foto vom Board" hidden><span id="echtText"></span></div></div></div>
     <div id="wuerfe"></div>
     <div id="tafel"></div>
     <div id="info">
@@ -163,10 +164,13 @@
 </section>
 
 <section id="sieg" class="seite" hidden>
+  <div id="sWas"></div>
   <div id="sGewinner"></div>
   <div id="sInfo"></div>
+  <div id="sStand" hidden></div>
   <button class="haupt" id="nochmal">Play again</button>
-  <button class="leise" id="sSieg0">Home</button>
+  <p class="tipp" id="sTipp">Zieh deine Darts, dann geht es von selbst weiter.</p>
+  <div class="zeile"><button class="leise" id="sDoch">↶ Undo</button><button class="leise" id="sSieg0">Home</button></div>
 </section>
 
 <script src="erkennung.js"></script>

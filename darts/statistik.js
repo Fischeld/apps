@@ -1,7 +1,8 @@
 'use strict';
 /* Statistik: jedes Spiel wird mit allen Würfen auf diesem Gerät gespeichert (IndexedDB „darts“, Lager „spiele“), die Zahlen
    werden beim Öffnen daraus berechnet. So lassen sich später neue Auswertungen auch für alte Spiele machen.
-   Spiel: { id, t, e, m, d, art, sieg, sp: [Name], v: [[Spieler, Rest davor, überworfen, [[Feld*10+mal, x, y, Art]]]] }
+   Spiel: { id, t, e, m, d, art, sieg, sp: [Name], mt, v: [[Spieler, Rest davor, überworfen, [[Feld*10+mal, x, y, Art]]]] }
+   mt (nur bei Matches über mehrere Legs, ein Eintrag je Leg): { i: Match, n: Leg ab 0, l, s: Best of Legs/Sätze, w: wer damit das Match gewinnt oder -1 }
    Art: 0 Kamera, 1 von Hand, 2 Kamera unsicher, 3 Kamera, dann ausgebessert. */
 
 /* ---------- Speicher ---------- */
@@ -20,17 +21,17 @@ const ablegen = (g, weg) => { if (weg) spieleDa.delete(g.id); else spieleDa.set(
 const rund = v => v === undefined ? null : Math.round(v);
 const packe = (i, rest, bust, W) => [i, rest, bust ? 1 : 0, W.map(w => [w.feld * 10 + w.mal, rund(w.x), rund(w.y), w.korr ? 3 : w.hand ? 1 : w.unsicher ? 2 : 0])];
 // Nach jeder Änderung: das ganze Spiel neu ablegen. Undo und Korrekturen stimmen dadurch von selbst.
-let mUhr = 0, mOffen = null;
+let mUhr = 0, mOffen = null, mId = '';
 const mSofort = () => { clearTimeout(mUhr); const f = mOffen; mOffen = null; if (f) f(); };
 addEventListener('pagehide', mSofort); document.addEventListener('visibilitychange', () => { if (document.hidden) mSofort(); });
 function merkeSpiel() {
-  clearTimeout(mUhr); const s = S; if (!s) return;
+  const s = S; if (!s) return; if (mId !== s.id) mSofort(); mId = s.id; clearTimeout(mUhr); const mt = s.mt ? { i: s.mt.id, n: s.mt.nr, l: s.mt.l, s: s.mt.s, w: rechne().aus && nachLeg().ende ? s.dran : -1 } : null;
   mOffen = async () => {
     await oeffne(); if (S !== s && S && S.id === s.id) return;
     const v = [...(s.log || [])]; if (s.wurf.length) v.push(packe(s.dran, s.sp[s.dran].rest, s.bust, s.wurf));
     const alt = spieleDa.get(s.id); if (!v.length) { if (alt) ablegen(alt, true); return; }
     const aus = s.modus && s.wurf.length && !s.bust && s.sp[s.dran].rest === s.wurf.reduce((a, w) => a + w.punkte, 0);
-    ablegen({ id: s.id, t: s.t || (alt ? alt.t : Date.now()), e: Date.now(), m: s.modus, d: s.doppel ? 1 : 0, art: netz ? 'online' : s.sp.length > 1 ? 'lokal' : 'solo', sieg: aus ? s.dran : -1, sp: s.sp.map(q => q.name), v });
+    ablegen({ id: s.id, t: s.t || (alt ? alt.t : Date.now()), e: Date.now(), m: s.modus, d: s.doppel ? 1 : 0, art: netz ? 'online' : s.sp.length > 1 ? 'lokal' : 'solo', sieg: aus ? s.dran : -1, sp: s.sp.map(q => q.name), ...(mt ? { mt } : {}), v });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   };
   mUhr = setTimeout(mSofort, 400);
@@ -40,12 +41,12 @@ function merkeSpiel() {
 const wPunkte = c => Math.floor(c / 10) * (c % 10), wName = c => { const f = Math.floor(c / 10), m = c % 10; return !f ? '0' : f === 25 ? m === 2 ? 'Bull' : '25' : ['', '', 'D', 'T'][m] + f; };
 const T20 = [0, -103];
 function auswerten(G, wer1) {
-  const z = { spiele: 0, x01: 0, siege: 0, gegen: 0, fertig: 0, darts: 0, punkte: 0, pd: 0, f9p: 0, f9d: 0, b170p: 0, b170d: 0, weg170: [], aufn: 0, bust: 0, b60: 0, b100: 0, b140: 0, b180: 0, stufen: [0, 0, 0, 0, 0, 0, 0], hoch: 0, doppelV: 0, doppelT: 0, dop: {}, chancen: 0, chanceT: 0, checkouts: [], legs: [], legD: 0, dreifach: 0, scorD: 0, scorT: 0, nuller: 0, felder: {}, orte: [], pos: [[0, 0], [0, 0], [0, 0]], kam: 0, korr: 0, hand: 0, zeit: 0, tage: new Set(), stunden: {}, serie: 0, serieMax: 0, schnitte: [] };
+  const z = { spiele: 0, x01: 0, siege: 0, gegen: 0, mS: 0, mG: 0, fertig: 0, darts: 0, punkte: 0, pd: 0, f9p: 0, f9d: 0, b170p: 0, b170d: 0, weg170: [], aufn: 0, bust: 0, b60: 0, b100: 0, b140: 0, b180: 0, stufen: [0, 0, 0, 0, 0, 0, 0], hoch: 0, doppelV: 0, doppelT: 0, dop: {}, chancen: 0, chanceT: 0, checkouts: [], legs: [], legD: 0, dreifach: 0, scorD: 0, scorT: 0, nuller: 0, felder: {}, orte: [], pos: [[0, 0], [0, 0], [0, 0]], kam: 0, korr: 0, hand: 0, zeit: 0, tage: new Set(), stunden: {}, serie: 0, serieMax: 0, schnitte: [] };
   for (const g of G) {
     const ich = g.sp.findIndex(n => wer(n) === wer1); if (ich < 0) continue;
     const V = g.v.filter(v => v[0] === ich); if (!V.length) continue;
     z.spiele++; z.zeit += Math.min(3 * 36e5, g.e - g.t); z.tage.add(tagVon(g.t)); let p = 0, d = 0, nr = 0, weg = 0, drin = false;
-    if (g.sp.length > 1 && g.sieg >= 0) { z.gegen++; if (g.sieg === ich) { z.siege++; z.serie++; z.serieMax = Math.max(z.serieMax, z.serie); } else z.serie = 0; }
+    if (g.sp.length > 1 && g.sieg >= 0) { z.gegen++; if (g.sieg === ich) z.siege++; const w = g.mt ? g.mt.w : g.sieg; if (w >= 0) { z.mG++; if (w === ich) { z.mS++; z.serie++; z.serieMax = Math.max(z.serieMax, z.serie); } else z.serie = 0; } }
     for (const [, rest, bust, W] of V) {
       let r = rest, s = 0, chance = false; const aus = g.m && !bust && rest === W.reduce((a, w) => a + wPunkte(w[0]), 0);
       W.forEach(([c, x, y, art], i) => {
@@ -137,7 +138,7 @@ function ueberblick(c) {
   return `<div class="stG">${kachel(c, 'avg', 1)}${kachel(c, 'f9')}${kachel(c, 'co')}${kachel(c, 'tq')}${kachel(c, 'dpl')}</div>${c.a ? `<p class="stU mitte">Pfeile: Vergleich mit ${c.gegen}. Tipp auf eine Zahl für den Verlauf.</p>` : ''}` +
     karte('Average im Verlauf', '<div class="stV" data-k="avg"></div>') + (L.length ? karte('Das fällt auf', `<ul class="stL">${L.map(t => `<li>${t}</li>`).join('')}</ul>`) : '') +
     karte('Rekorde', `<div class="stG">${zahl('Bestes Spiel', best ? f1(best.a) : '–', best ? kTag(best.t) : '')}${zahl('Höchstes Finish', co ? co.p : '–', co ? co.W.join(' ') : '')}${zahl('Höchste Aufnahme', z.hoch || '–')}${zahl('180er', z.b180)}${l5 || !l3 ? zahl('Kürzestes Leg 501', l5 ? l5.d + ' Darts' : '–', l5 ? kTag(l5.t) : '') : ''}${l3 ? zahl('Kürzestes Leg 301', l3.d + ' Darts', kTag(l3.t)) : ''}</div>`) +
-    karte('Aktivität', `<div class="stG">${zahl('Spiele', z.spiele)}${zahl('Darts', z.darts)}${zahl('Spieltage', z.tage.size)}${zahl('Spielzeit', z.zeit < 36e5 ? f0(z.zeit / 6e4) + ' min' : f1(z.zeit / 36e5) + ' h')}${z.gegen ? zahl('Siege', `${z.siege} von ${z.gegen}`, pz(z.sq)) + zahl('Längste Siegesserie', z.serieMax) : ''}${zahl('Zum Board gelaufen', f1(z.aufn * 4.74 / 1000) + ' km', 'hin und zurück')}</div>`);
+    karte('Aktivität', `<div class="stG">${zahl('Legs', z.x01)}${z.spiele > z.x01 ? zahl('Trainings', z.spiele - z.x01) : ''}${zahl('Darts', z.darts)}${zahl('Spieltage', z.tage.size)}${zahl('Spielzeit', z.zeit < 36e5 ? f0(z.zeit / 6e4) + ' min' : f1(z.zeit / 36e5) + ' h')}${z.gegen ? zahl('Matches gewonnen', `${z.mS} von ${z.mG}`, z.mG ? pz(z.mS / z.mG * 100) : '') + zahl('Legs gewonnen', `${z.siege} von ${z.gegen}`, pz(z.sq)) + zahl('Längste Siegesserie', z.serieMax, 'Matches') : ''}${zahl('Zum Board gelaufen', f1(z.aufn * 4.74 / 1000) + ' km', 'hin und zurück')}</div>`);
 }
 function verlaufT() {
   const g = GROESSEN[sGroesse];
@@ -164,7 +165,7 @@ function praezision(c) {
     karte('Rund um die Triple 20', x ? `<div class="stG">${zahl('Höhe', `${f0(Math.abs(x[1]))} mm`, x[1] > 0 ? 'zu tief' : 'zu hoch')}${zahl('Seite', `${f0(Math.abs(x[0]))} mm`, x[0] > 0 ? 'zu weit rechts' : 'zu weit links')}${zahl('Streuung', f0(z.streu) + ' mm', `${z.nT20} Darts`)}</div>` : `<p class="stU">Noch zu wenige Darts bei der 20 (${z.nT20} von 12).</p>`, 'Die Mitte deiner Darts im Vergleich zur Mitte der Triple 20. Die Triple ist nur 8 mm hoch.');
 }
 function spielliste(c) {
-  return `<div class="stS">${[...c.G].reverse().slice(0, 100).map(g => { const q = auswerten([g], sWer), ich = g.sp.findIndex(n => wer(n) === sWer), s = g.sieg < 0 ? g.m ? 'offen' : '' : g.sp.length < 2 ? 'fertig' : g.sieg === ich ? 'gewonnen' : 'verloren'; return `<div class="stKarte"><button data-s="${g.id}"><span><b>${g.m || 'Training'}</b> ${g.sp.length > 1 ? 'gegen ' + sicher(g.sp.filter((n, i) => i !== ich).join(', ')) : ''}</span><span>${s}</span><small>${kTag(g.t)}, ${q.darts} Darts</small><b>${g.m ? 'Ø ' + f1(q.avg) : 'Ø ' + f1(q.darts ? q.pos.reduce((a, p) => a + p[0], 0) / q.darts * 3 : null)}</b></button>${sOffen === g.id ? `<div class="stT">${g.v.map(v => `<div><b>${v[2] ? 'Bust' : v[3].reduce((a, w) => a + wPunkte(w[0]), 0)}</b><span>${g.sp.length > 1 ? sicher(g.sp[v[0]]) + ': ' : ''}${v[3].map(w => wName(w[0])).join(' · ')}</span><small>${g.m ? 'von ' + v[1] : ''}</small></div>`).join('')}</div><button class="leise" data-w="${g.id}">Spiel aus der Statistik löschen</button>` : ''}</div>`; }).join('')}</div>`;
+  return `<div class="stS">${[...c.G].reverse().slice(0, 100).map(g => { const q = auswerten([g], sWer), ich = g.sp.findIndex(n => wer(n) === sWer), s = g.sieg < 0 ? g.m ? 'offen' : '' : g.sp.length < 2 ? 'fertig' : g.sieg === ich ? 'gewonnen' : 'verloren'; return `<div class="stKarte"><button data-s="${g.id}"><span><b>${g.m || 'Training'}</b> ${g.sp.length > 1 ? 'gegen ' + sicher(g.sp.filter((n, i) => i !== ich).join(', ')) : ''}</span><span>${s}</span><small>${kTag(g.t)}${g.mt ? `, Leg ${g.mt.n + 1} ${g.mt.s ? 'im Satz-Match' : 'von Best of ' + g.mt.l}${g.mt.w >= 0 ? `, Match ${g.mt.w === ich ? 'gewonnen' : 'verloren'}` : ''}` : ''}, ${q.darts} Darts</small><b>${g.m ? 'Ø ' + f1(q.avg) : 'Ø ' + f1(q.darts ? q.pos.reduce((a, p) => a + p[0], 0) / q.darts * 3 : null)}</b></button>${sOffen === g.id ? `<div class="stT">${g.v.map(v => `<div><b>${v[2] ? 'Bust' : v[3].reduce((a, w) => a + wPunkte(w[0]), 0)}</b><span>${g.sp.length > 1 ? sicher(g.sp[v[0]]) + ': ' : ''}${v[3].map(w => wName(w[0])).join(' · ')}</span><small>${g.m ? 'von ' + v[1] : ''}</small></div>`).join('')}</div><button class="leise" data-w="${g.id}">Spiel aus der Statistik löschen</button>` : ''}</div>`; }).join('')}</div>`;
 }
 
 /* ---------- Diagramme ---------- */
@@ -203,7 +204,7 @@ $('stSichern').onclick = async () => {
 };
 $('stLaden').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = 0;
-  try { const d = JSON.parse(await f.text()); if (d.app !== 'darts' || !Array.isArray(d.spiele)) throw 0; for (const g of d.spiele) if (g && typeof g.id === 'string' && Number.isFinite(g.t) && Array.isArray(g.sp) && g.sp.every(q => typeof q === 'string') && Array.isArray(g.v) && g.v.every(v => Array.isArray(v) && Array.isArray(v[3]) && v[3].length < 4 && v.slice(0, 2).every(Number.isFinite) && v[3].every(w => Array.isArray(w) && Number.isFinite(w[0]))) && !spieleDa.has(g.id)) { ablegen({ id: g.id, t: g.t, e: +g.e || g.t, m: +g.m || 0, d: g.d ? 1 : 0, art: String(g.art), sieg: Number.isInteger(g.sieg) ? g.sieg : -1, sp: g.sp, v: g.v }); n++; } alert(n ? `${n} Spiele geladen` : 'Diese Spiele sind alle schon da'); } catch (x) { alert('Das ist keine Statistik-Datei aus dieser App.'); }
+  try { const d = JSON.parse(await f.text()); if (d.app !== 'darts' || !Array.isArray(d.spiele)) throw 0; for (const g of d.spiele) if (g && typeof g.id === 'string' && Number.isFinite(g.t) && Array.isArray(g.sp) && g.sp.every(q => typeof q === 'string') && Array.isArray(g.v) && g.v.every(v => Array.isArray(v) && Array.isArray(v[3]) && v[3].length < 4 && v.slice(0, 2).every(Number.isFinite) && v[3].every(w => Array.isArray(w) && Number.isFinite(w[0]))) && !spieleDa.has(g.id)) { ablegen({ id: g.id, t: g.t, e: +g.e || g.t, m: +g.m || 0, d: g.d ? 1 : 0, art: String(g.art), sieg: Number.isInteger(g.sieg) ? g.sieg : -1, sp: g.sp, ...(g.mt && typeof g.mt.i === 'string' && [g.mt.n, g.mt.l, g.mt.s, g.mt.w].every(Number.isInteger) ? { mt: { i: g.mt.i, n: g.mt.n, l: g.mt.l, s: g.mt.s, w: g.mt.w } } : {}), v: g.v }); n++; } alert(n ? `${n} Spiele geladen` : 'Diese Spiele sind alle schon da'); } catch (x) { alert('Das ist keine Statistik-Datei aus dieser App.'); }
   zeichneStatistik();
 };
 for (const b of document.querySelectorAll('#reiter button')) b.onclick = () => b.dataset.r === 'statistik' ? statistikSeite() : startseite();

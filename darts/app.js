@@ -5,7 +5,7 @@ const sicher = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt
 
 /* ---------- Gespeichertes ---------- */
 const KEY = 'darts.v1';
-let einst = { modus: 501, doppel: true, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false, zwei: '', hilft: null, kino: false };
+let einst = { modus: 501, doppel: true, legs: 1, saetze: 0, namen: ['', ''], ich: null, geraet: '', ansage: true, echtGross: false, zwei: '', hilft: null, kino: false };
 try { Object.assign(einst, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* kaputt: Standard */ }
 if (einst.ich === null) einst.ich = einst.namen[0] || '';
 const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(einst)); } catch (e) { /* voll/privat */ } };
@@ -32,7 +32,7 @@ $('solo').onclick = () => { art = 'solo'; aufbau(); };
 $('lokal').onclick = () => { art = 'lokal'; while (einst.namen.length < 2) einst.namen.push(''); aufbau(); };
 $('online1').onclick = () => onlineSeite('');
 $('aZurueck').onclick = () => startseite();
-function spielwahl(modus, ausgang, neu) {
+function spielwahl(modus, ausgang, match, neu, mehrere) {
   const wahl = (box, liste, wert, setze) => {
     box.innerHTML = '';
     for (const [w, t] of liste) {
@@ -43,9 +43,14 @@ function spielwahl(modus, ausgang, neu) {
   wahl(modus, [[301, '301'], [501, '501'], [0, 'Training']], einst.modus, w => einst.modus = w);
   wahl(ausgang, [[true, 'Double Out'], [false, 'Single Out']], einst.doppel, w => einst.doppel = w);
   ausgang.hidden = !einst.modus;
+  match.hidden = !einst.modus || !mehrere; match.innerHTML = '<p>Legs <small></small></p><div class="zeile eng"></div><p>Sätze <small></small></p><div class="zeile eng"></div>';
+  const [l, s] = match.querySelectorAll('.zeile'), [lt, st] = match.querySelectorAll('small');
+  wahl(l, [1, 3, 5, 7, 9, 11].map(n => [n, n]), einst.legs, w => einst.legs = w); wahl(s, [[0, 'Ohne'], [3, 3], [5, 5], [7, 7]], einst.saetze, w => einst.saetze = w);
+  lt.textContent = einst.legs > 1 ? `Best of ${einst.legs}${einst.saetze ? ' pro Satz' : ''}, wer zuerst ${(einst.legs + 1) / 2} hat` : einst.saetze ? '1 Leg pro Satz' : 'Ein einzelnes Leg';
+  st.textContent = einst.saetze ? `Best of ${einst.saetze}, wer zuerst ${(einst.saetze + 1) / 2} hat` : '';
 }
 function aufbau() {
-  const lokal = art === 'lokal'; spielwahl($('modus'), $('ausgang'), aufbau);
+  const lokal = art === 'lokal'; spielwahl($('modus'), $('ausgang'), $('match'), aufbau, lokal);
   $('aTitel').textContent = lokal ? 'Local Party' : 'Solo'; $('aTipp').hidden = !lokal;
   const box = $('spieler'); box.innerHTML = '';
   if (!lokal) { const z = document.createElement('div'); z.className = 'sp'; z.append(namensfeld(0, true)); box.append(z); return zeige('aufbau'); }
@@ -207,7 +212,7 @@ async function erkennungAn() {
     status: s => { kStatus = s; zeigeStatus(); if (hilft) hilfeStand(); },
     wurf: (d, b) => { const q = { ...d, guete: b.e.guete, geraten: !!b.e.geraten }; if (hilft) hilfeWurf(q); else sieht('a', q, b); },
     verworfen: b => hilft || merkeFehler(b, null, null),
-    leerGeraeumt: () => { if (hilft) return hilft.sende({ t: 'kam', nr: Netz.zufall(8), was: 'leer' }); loese(); if (!$('korrektur').hidden) kWeiter = true; else if (S && $('sieg').hidden && S.wurf.length) naechster(); },
+    leerGeraeumt: () => { if (hilft) return hilft.sende({ t: 'kam', nr: Netz.zufall(8), was: 'leer' }); loese(); gezogen(); },
     verschoben: () => {
       const b = bild(), f = b && E.findeBoard(b);
       if (!f) return;                          // jemand steht davor: einfach warten
@@ -292,11 +297,33 @@ function zeigeStatus() {
 let beginnt = 0, S = null, verlauf = [], bilder = [], fehlerbilder = [];
 const namen = () => art === 'lokal' ? einst.namen : art === 'online' && netz ? (netz.rolle ? [netz.partner && netz.partner.name || '', einst.ich] : [einst.ich, netz.partner && netz.partner.name || '']) : [einst.ich];
 function neuesSpiel() {
-  kStatus = ''; const m = netz && S ? S : einst;   // Revanche online: gleiches Spiel, egal wer tippt
-  S = { sp: namen().map((n, i) => ({ name: n.trim() || 'Player ' + (i + 1), rest: m.modus, summe: 0, darts: 0, ...(netz ? { wer: i } : {}) })), dran: netz ? beginnt : 0, wurf: [], bust: false, modus: m.modus, doppel: m.doppel, start: beginnt, id: Math.random().toString(36).slice(2, 10), t: Date.now(), log: [] };
+  kStatus = ''; const m = netz && S ? S : einst, M = netz && S ? { legs: S.mt ? S.mt.l : 1, saetze: S.mt ? S.mt.s : 0 } : einst, id = Math.random().toString(36).slice(2, 10);   // Revanche online: gleiches Spiel, egal wer tippt
+  S = { sp: namen().map((n, i) => ({ name: n.trim() || 'Player ' + (i + 1), rest: m.modus, summe: 0, darts: 0, ...(netz ? { wer: i } : {}) })), dran: netz ? beginnt : 0, wurf: [], bust: false, modus: m.modus, doppel: m.doppel, start: beginnt, id, t: Date.now(), log: [] };
+  // Match über mehrere Legs: l/s = Best of Legs/Sätze, leg/satz ab 0, nr = Legs insgesamt, st = wer den Satz anfängt, a = wer das Match angefangen hat
+  if (S.modus && S.sp.length > 1 && (M.legs > 1 || M.saetze)) { S.mt = { id, l: M.legs, s: M.saetze, leg: 0, satz: 0, nr: 0, st: S.dran, a: S.dran }; for (const q of S.sp) Object.assign(q, { legs: 0, saetze: 0, mp: 0, md: 0 }); }
   verlauf = []; bilder = []; zeichne();
   sag([S.modus ? 'los' : 'training']);
 }
+// Stand, sobald das laufende Leg an den geht, der dran ist
+function nachLeg() {
+  const M = S.mt, L = S.sp.map(q => q.legs || 0), T = S.sp.map(q => q.saetze || 0), i = S.dran; if (!M) return { L, T, satz: false, ende: true };
+  const satz = ++L[i] >= (M.l + 1) / 2; if (satz) T[i]++;
+  return { L, T, satz, ende: satz && (!M.s || T[i] >= (M.s + 1) / 2) };
+}
+// Der Anwurf wechselt mit jedem Leg, und mit jedem Satz fängt der Nächste an. Die Kennung ist auf beiden Handys gleich, egal wer weitertippt.
+function naechstesLeg() {
+  if (!S || !S.mt || !rechne().aus) return; const N = nachLeg(); if (N.ende) return;
+  schnapp(); const M = S.mt, n = S.sp.length, mt = { ...M, nr: M.nr + 1, leg: N.satz ? 0 : M.leg + 1, satz: M.satz + N.satz, st: (M.st + N.satz) % n }, dran = (mt.st + mt.leg) % n;
+  const sp = S.sp.map((q, i) => { const [p, d] = bisher(q, i); return { ...q, rest: S.modus, summe: 0, darts: 0, legs: N.satz ? 0 : N.L[i], saetze: N.T[i], mp: q.mp + p, md: q.md + d }; });
+  S = { ...S, sp, dran, wurf: [], bust: false, start: dran, id: `${M.id}-${mt.nr}`, t: Date.now(), log: [], mt };
+  bilder = []; kStatus = ''; zeige('spiel'); zeichne(); legAn(); if (ab && ab.darts) ab.zieht = true;
+}
+const entscheidend = () => { const M = S.mt; return S.sp.filter(q => q.legs === (M.l - 1) / 2 && (!M.s || q.saetze === (M.s - 1) / 2)).length > 1; };
+function legAn() { sag([entscheidend() ? 'entscheid' : 'spielan'], true); banner(); }
+const matchText = () => { const M = S.mt; return !M ? '' : M.s ? `Satz ${M.satz + 1} · Leg ${M.leg + 1}` : `Leg ${M.leg + 1} · Best of ${M.l}`; };
+const standText = (l, s) => S.mt.s ? S.sp.length > 2 ? `S ${s} · L ${l}` : `${s} ${s === 1 ? 'Satz' : 'Sätze'} · ${l} ${l === 1 ? 'Leg' : 'Legs'}` : `${l} ${l === 1 ? 'Leg' : 'Legs'}`;
+// Die Darts sind aus dem Board: weiter zum Nächsten, nach einem gewonnenen Leg zum nächsten Leg
+function gezogen() { if (!$('korrektur').hidden) kWeiter = true; else if (!S || !darf()) return; else if (!$('sieg').hidden) naechstesLeg(); else if (S.wurf.length) naechster(); }
 // Großer Name, wenn der Nächste dran ist
 let bUhr = 0;
 function banner() {
@@ -332,13 +359,17 @@ function naechster() {
   ansageDran(r.bust); banner();
 }
 function gewonnen() {
-  const p = S.sp[S.dran], r = rechne(), d = p.darts + r.n;
-  $('sGewinner').textContent = p.name + ' wins!'; $('sInfo').textContent = `${d} Darts · Schnitt ${((p.summe + r.punkte) / d * 3).toFixed(1).replace('.', ',')}`;
-  if (einst.ansage && stimme) sag([S.modus && r.punkte >= 100 ? eins('siegHoch1', 'siegHoch2') : eins('sieg1', 'sieg2')]); else ton('sieg');
+  const p = S.sp[S.dran], r = rechne(), d = p.darts + r.n, M = S.mt, N = nachLeg(), ave = (p, d) => d ? (p / d * 3).toFixed(1).replace('.', ',') : '–', hoch = r.punkte >= 100;
+  $('sWas').textContent = N.ende ? '' : N.satz ? `Satz ${M.satz + 1} geht an` : `Leg ${M.leg + 1} geht an`; $('nochmal').textContent = N.ende ? 'Play again' : N.satz ? 'Next Set' : 'Next Leg';
+  $('sTipp').hidden = N.ende || !ab || !darf(); $('sDoch').hidden = !darfZurueck();
+  $('sStand').hidden = !M; if (M) $('sStand').innerHTML = `<table><tr><th></th>${M.s ? '<th>Sätze</th>' : ''}<th>Legs</th><th>Ø Match</th></tr>${S.sp.map((q, i) => { const [a, b] = bisher(q, i); return `<tr class="${i === S.dran ? 'vorn' : ''}"><td>${sicher(q.name)}</td>${M.s ? `<td>${N.T[i]}</td>` : ''}<td>${N.L[i]}</td><td>${ave(q.mp + a, q.md + b)}</td></tr>`; }).join('')}</table>`;
+  $('sGewinner').textContent = p.name + (N.ende ? ' wins!' : ''); $('sInfo').textContent = `${M ? 'Dieses Leg: ' : ''}${d} Darts · Schnitt ${ave(p.summe + r.punkte, d)}`;
+  if (einst.ansage && stimme) sag(N.ende ? [hoch ? eins('siegHoch1', 'siegHoch2') : eins('sieg1', 'sieg2')] : [N.satz ? 'satz' : eins('leg1', 'leg2'), ...(hoch ? ['brillant'] : [])]); else ton('sieg');
   zeige('sieg');
 }
 function zeichne() {
   teile(); const p = S.sp[S.dran], r = rechne(), zu = !darf();
+  $('matchZeile').textContent = matchText(); $('matchZeile').hidden = !S.mt;
   $('name').textContent = S.bust ? p.name + ' · Bust' : p.name; $('sWeiter').textContent = S.sp.length > 1 ? 'Next Player' : 'Next'; 
   $('rest').textContent = S.modus ? r.rest : r.punkte; $('rest').className = S.bust ? 'bust' : '';
   const z = $('wuerfe'); z.innerHTML = '';
@@ -348,14 +379,14 @@ function zeichne() {
     else { b.textContent = '＋'; b.setAttribute('aria-label', 'Dart von Hand eintragen'); b.disabled = zu || i > S.wurf.length || S.bust; b.onclick = () => korrigiere(i); }
     z.append(b);
   }
-  $('tafel').innerHTML = S.sp.length < 2 && S.modus ? '' : S.sp.map((q, i) => `<div class="${i === S.dran ? 'dran' : ''}"><span>${sicher(q.name)}</span><span>${S.modus ? (i === S.dran ? r.rest : q.rest) : q.darts ? 'Ø ' + (q.summe / q.darts * 3).toFixed(1).replace('.', ',') : '–'}</span></div>`).join('');
+  $('tafel').innerHTML = S.sp.length < 2 && S.modus ? '' : S.sp.map((q, i) => `<div class="${i === S.dran ? 'dran' : ''}"><span>${sicher(q.name)}</span><span>${S.modus ? (i === S.dran ? r.rest : q.rest) : q.darts ? 'Ø ' + (q.summe / q.darts * 3).toFixed(1).replace('.', ',') : '–'}</span>${S.mt ? `<small>${standText(q.legs, q.saetze)}</small>` : ''}</div>`).join('');
   $('sDaneben').disabled = $('sWeiter').disabled = zu; $('sZurueck').disabled = !darfZurueck();
   zaehleMit(); merkeSpiel(); zeigeInfo(r);
   $('brett').innerHTML = brett(S.wurf); zeigeStatus(); ordne();
 }
 $('sDaneben').onclick = () => wurf({ name: 'Daneben', feld: 0, mal: 0, punkte: 0 });
 const darfZurueck = () => verlauf.length > 0 && (!netz || JSON.parse(verlauf[verlauf.length - 1]).sp[JSON.parse(verlauf[verlauf.length - 1]).dran].wer === netz.rolle);
-$('sZurueck').onclick = () => { if (!darfZurueck()) return; const n = S.sp.map(q => q.name), d = S.sp.length; S = JSON.parse(verlauf.pop()); if (S.sp.length === d) S.sp.forEach((q, i) => q.name = n[i]); bilder = []; still(); zeichne(); };
+$('sZurueck').onclick = () => { if (!darfZurueck()) return; const n = S.sp.map(q => q.name), d = S.sp.length; S = JSON.parse(verlauf.pop()); if (rechne().aus && verlauf.length) S = JSON.parse(verlauf.pop()); /* über das Leg zurück: auch der letzte Dart weg */ if (!$('sieg').hidden) zeige('spiel'); if (S.sp.length === d) S.sp.forEach((q, i) => q.name = n[i]); bilder = []; still(); zeichne(); };
 $('sWeiter').onclick = () => {
   if (!darf()) return;
   if (S.wurf.length) naechster();
@@ -363,7 +394,7 @@ $('sWeiter').onclick = () => {
   if (ab) { if (ab.darts && !ab.zieht && !verrutscht) ab.zieht = true; else ab.neuStart(); }
   verrutscht = false; kStatus = ab && ab.zieht ? 'ziehen' : ''; zeigeStatus();
 };
-$('sEnde').onclick = e => { if (e && S && $('sieg').hidden && (netz || verlauf.length) && !confirm(netz ? 'Party für beide beenden?' : 'Spiel beenden?')) return; still(); partyEnde(true); ab = null; sLauf++; S = null; kameraAus(); startseite(); };
+$('sEnde').onclick = e => { if (e && S && ($('sieg').hidden || !nachLeg().ende) && (netz || verlauf.length) && !confirm(netz ? 'Party für beide beenden?' : 'Spiel beenden?')) return; still(); partyEnde(true); ab = null; sLauf++; S = null; kameraAus(); startseite(); };
 // Danach läuft die Erkennung, oder man trägt ohne Kamera von Hand ein
 function spielen(wie) {
   verrutscht = false; zeige('spiel');
@@ -371,8 +402,9 @@ function spielen(wie) {
   zeichne();
 }
 $('sKamera').onclick = async () => { sLauf++; const w = await einrichten(); if (w) spielen(w); else if (lage && ab) spielen(true); else spielen('ohne'); };
-$('nochmal').onclick = () => { if (netz) { beginnt = 1 - S.start; neuesSpiel(); zeige('spiel'); zeichne(); banner(); return; } if (art === 'lokal') { einst.namen.push(einst.namen.shift()); merken(); } neuesSpiel(); zeige('spiel'); if (ab && ab.darts) ab.zieht = true; };
-$('sSieg0').onclick = () => $('sEnde').onclick();
+$('sDoch').onclick = () => $('sZurueck').onclick();
+$('nochmal').onclick = () => { if (!nachLeg().ende) return naechstesLeg(); if (netz) { beginnt = 1 - (S.mt ? S.mt.a : S.start); neuesSpiel(); zeige('spiel'); zeichne(); banner(); return; } if (art === 'lokal') { einst.namen.push(einst.namen.shift()); merken(); } neuesSpiel(); zeige('spiel'); if (ab && ab.darts) ab.zieht = true; };
+$('sSieg0').onclick = e => $('sEnde').onclick(e);
 $('klein').onclick = $('tausch').onclick = () => { einst.echtGross = !einst.echtGross; merken(); ordne(); };
 $('los').onclick = async () => { tonAn(); const w = await einrichten(); if (w) { neuesSpiel(); spielen(w); } else { kameraAus(); aufbau(); } };
 
@@ -388,7 +420,10 @@ function bisher(q, i) {                        // [Punkte, Darts] im laufenden S
   const r = rechne(); return r.aus ? [q.summe + r.punkte, q.darts + r.n] : r.bust ? [q.summe, q.darts + 3] : r.n === 3 ? [q.summe + r.punkte, q.darts + 3] : [q.summe, q.darts];
 }
 function zaehleMit() {
-  const o = stat.offen; if (o && o.id !== S.id) for (const [n, p, d] of o.sp) { const f = stat.fertig[wer(n)] = stat.fertig[wer(n)] || [0, 0]; f[0] += p; f[1] += d; }
+  // Undo zurück ins vorige Leg: das war schon dazugezählt, also wieder abziehen
+  let o = stat.offen; if (o && o.id !== S.id && stat.vor && stat.vor.id === S.id) { for (const [n, p, d] of stat.vor.sp) { const f = stat.fertig[wer(n)]; if (f) { f[0] -= p; f[1] -= d; } } o = stat.vor = null; }
+  if (o && o.id !== S.id) stat.vor = o;
+  if (o && o.id !== S.id) for (const [n, p, d] of o.sp) { const f = stat.fertig[wer(n)] = stat.fertig[wer(n)] || [0, 0]; f[0] += p; f[1] += d; }
   stat.offen = { id: S.id, sp: S.sp.map((q, i) => [q.name, ...bisher(q, i)]) };
   try { localStorage.setItem(SKEY, JSON.stringify(stat)); } catch (e) { /* voll/privat */ }
 }
@@ -424,7 +459,7 @@ function weg(rest, frei, doppel) {             // ideale Würfe für die nächst
 }
 function zeigeInfo(r) {
   const i = S.dran, q = S.sp[i], [p, d] = bisher(q, i), P = netz && q.wer !== netz.rolle && netz.partner && netz.partner.stat, f = P || stat.fertig[wer(q.name)] || [0, 0], z = (p, d) => d ? (p / d * 3).toFixed(1).replace('.', ',') : '–';
-  $('avSpiel').textContent = z(p, d); $('avAlle').textContent = z(p + f[0], d + f[1]);
+  $('avSpiel').textContent = z(p + (q.mp || 0), d + (q.md || 0)); $('avAlle').textContent = z(p + f[0], d + f[1]);
   $('ziel').hidden = !S.modus; if (!S.modus) return;
   const frei = S.bust || S.wurf.length >= 3 ? 3 : 3 - S.wurf.length, w = r.rest > 0 && weg(r.rest, frei, S.doppel);
   $('zRest').textContent = r.rest; $('zBalken').style.width = (1 - r.rest / S.modus) * 100 + '%'; if (!w) { $('zWeg').innerHTML = ''; $('zText').textContent = ''; return; }
@@ -452,7 +487,7 @@ document.addEventListener('touchend', ev => {
   // Feld ist schon markiert, aber die Tastatur ist zu: einmal neu fokussieren
   if (e === document.activeElement && zu() && Date.now() - tast.kick > 1500) { tast.kick = Date.now(); e.blur(); e.focus(); }
   const n = tast.e;
-  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V14 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
+  setTimeout(() => { for (const q of document.querySelectorAll('.tastInfo')) { q.hidden = !zu() || tast.e > n; q.textContent = `Tastatur geht nicht auf? Schick mir ein Foto von diesem Code: V15 T${tast.t} C${tast.c} F${tast.f} B${tast.b} A${document.activeElement === e ? 1 : 0} H${Math.round(v ? v.height : 0)}/${innerHeight} ${navigator.standalone ? 'App' : 'Web'} ${(navigator.userAgent.match(/Version\/[\d.]+/) || ['?'])[0]}`; } }, 1500);
 }, true);
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.feld')) tast.c++; }, true);
 function umbenennen() {
@@ -641,7 +676,7 @@ function party(o) {
   tonAn(); partyEnde(true); art = 'online'; einst.geraet = einst.geraet || Netz.zufall(12); merken(); bereit = false; foto = ''; S = null; verlauf = []; beginnt = 0;
   netz = new Netz.Party({
     ...o, geraet: einst.geraet,
-    ich: () => ({ name: einst.ich.trim(), bereit: !!bereit, stat: stat.fertig[wer(einst.ich.trim() || 'Player ' + ((netz ? netz.rolle : 0) + 1))] || [0, 0], modus: einst.modus, doppel: einst.doppel, lage: bereit === true && strom && lage ? { H: lage.H.map(v => +v.toPrecision(7)), W: lage.W, Hh: lage.Hh } : null }),
+    ich: () => ({ name: einst.ich.trim(), bereit: !!bereit, stat: stat.fertig[wer(einst.ich.trim() || 'Player ' + ((netz ? netz.rolle : 0) + 1))] || [0, 0], modus: einst.modus, doppel: einst.doppel, legs: einst.legs, saetze: einst.saetze, lage: bereit === true && strom && lage ? { H: lage.H.map(v => +v.toPrecision(7)), W: lage.W, Hh: lage.Hh } : null }),
     an: { aendern: partyNeu, stand: standDa, foto: d => { foto = d; $('fernFoto').src = 'data:image/jpeg;base64,' + d; ordne(); }, video: s => { fern.srcObject = s; fern.play().catch(() => {}); ordne(); }, ende: w => { const n = anderer(); partyEnde(false); still(); ab = null; sLauf++; eLauf++; S = null; kameraAus(); startseite(); $('meldung').textContent = w === 'voll' ? 'In dieser Party sind schon zwei Spieler' : n + ' hat die Party beendet'; $('meldung').hidden = false; } }
   });
   if (netz.stand.d) uebernimm(netz.stand.d);
@@ -655,8 +690,8 @@ function lobby() {
   const z = (n, t, k) => `<div class="mit"><i class="${k}"></i><b>${sicher(n)}</b><span>${t}</span></div>`;
   $('lLeute').innerHTML = z(einst.ich.trim() || 'Du', ja ? 'Bereit' : 'Kamera fehlt noch', ja ? 'an' : 'halb') + z(P ? anderer() : gast ? 'Gastgeber' : 'Dein Gegner', !P ? 'Noch nicht da' : !da ? 'Verbindung weg, suche …' : P.bereit ? 'Bereit' : 'Kamera fehlt noch', er ? 'an' : da ? 'halb' : '');
   const v = netz.vermittler; $('lNetz').textContent = da && P.v !== Netz.VERSION ? 'Ihr habt verschiedene Versionen. Schließt die App beide ganz und öffnet sie neu.' : da ? netz.direkt ? 'Direkt verbunden, Livebild möglich' : 'Verbunden, Livebild wird aufgebaut …' : v ? `Warte auf den anderen … (Vermittler ${v} von ${Netz.BROKER.length})` : navigator.onLine === false ? 'Du bist offline' : 'Verbinde …';
-  $('lSpiel').hidden = gast || !!S; if (!gast && !S) spielwahl($('lModus'), $('lAusgang'), () => { netz.lebenszeichen(true); lobby(); });
-  $('lInfo').hidden = !(gast && da && !S); if (gast && P) $('lInfo').textContent = P.modus ? `${P.modus} · ${P.doppel ? 'Double Out' : 'Single Out'}` : 'Training';
+  $('lSpiel').hidden = gast || !!S; if (!gast && !S) spielwahl($('lModus'), $('lAusgang'), $('lMatch'), () => { netz.lebenszeichen(true); lobby(); }, true);
+  $('lInfo').hidden = !(gast && da && !S); if (gast && P) $('lInfo').textContent = P.modus ? `${P.modus} · ${P.doppel ? 'Double Out' : 'Single Out'} · ${P.saetze ? `Best of ${P.saetze} Sätze, je Best of ${P.legs || 1} Legs` : P.legs > 1 ? `Best of ${P.legs} Legs` : '1 Leg'}` : 'Training';
   $('lKamera').disabled = !!ja; $('lKamera').textContent = ja ? `Warte auf ${P ? anderer() : 'deinen Gegner'} …` : 'Weiter zur Kamera';
   if ($('lobby').hidden) zeige('lobby');
 }
@@ -688,8 +723,9 @@ function standDa(d) {                          // der andere hat etwas eingetrag
   // Stecken vom Üben noch Darts im eigenen Board, erst ziehen lassen
   else if (!war && ab && ab.darts && !ab.zieht) { ab.zieht = true; kStatus = 'ziehen'; }
   if (!$('lobby').hidden) { beginne(); if (!alt) sag([S.modus ? 'los' : 'training']); if (!alt && !$('spiel').hidden) banner(); return; }
-  const r = rechne(), neuSpiel = alt && !verlauf.length && !S.wurf.length && !$('sieg').hidden;
-  if (neuSpiel) { zeige('spiel'); sag([S.modus ? 'los' : 'training']); banner(); }
+  const r = rechne(), neuSpiel = alt && alt.id !== S.id && !S.wurf.length && !(S.log || []).length;
+  if (neuSpiel) { zeige('spiel'); if (ab && ab.darts) ab.zieht = true; if (S.mt && S.mt.nr) legAn(); else { sag([S.modus ? 'los' : 'training']); banner(); } }
+  else if (!$('sieg').hidden && !r.aus) zeige('spiel');   // der andere hat den Sieg zurückgenommen
   if ($('spiel').hidden) return;
   zeichne(); if (r.aus) return gewonnen();
   if (!alt || neuSpiel) return;

@@ -96,7 +96,7 @@ function zweiSagt(m) {
   if (gehoert.includes(m.nr)) return; gehoert.push(m.nr); if (gehoert.length > 40) gehoert.shift();
   if (m.was === 'wurf') { const d = m.d; if (d && [d.x, d.y].every(Number.isFinite) && Array.isArray(d.linie)) sieht('b', { ...d, ...E.werte(d.x, d.y) }); }
   // Hat diese Kamera keinen der Darts gesehen, merkt sie auch nicht, dass sie gezogen wurden
-  else if (m.was === 'leer' && S && ab && darf() && !ab.darts && !wart && treffer.some(t => t.b && S.wurf.includes(t.w)) && $('sieg').hidden) { if ($('korrektur').hidden) naechster(); else kWeiter = true; }
+  else if (m.was === 'leer' && S && ab && darf() && !ab.darts && !wart && treffer.some(t => t.b && S.wurf.includes(t.w))) gezogen();
 }
 
 /* ---------- Cinema: eine Kamera groß, eine klein, dazu die virtuelle Scheibe ---------- */
@@ -118,7 +118,7 @@ function kinoOrdne(da, ich, fremd) {
 }
 function kinoText() {
   if ($('kino').hidden || !S) return; const r = rechne(), s = $('status');
-  $('kiName').textContent = $('name').textContent; $('kiRest').textContent = $('rest').textContent; $('kiRest').className = S.bust ? 'bust' : '';
+  $('kiName').textContent = $('name').textContent + (S.mt ? ` · ${standText(S.sp[S.dran].legs, S.sp[S.dran].saetze)}` : ''); $('kiRest').textContent = $('rest').textContent; $('kiRest').className = S.bust ? 'bust' : '';
   $('kiStatus').textContent = s.textContent; $('kiStatus').className = s.className;
   const w = [0, 1, 2].map(i => S.wurf[i] ? kurz(S.wurf[i].name) + (S.wurf[i].unsicher ? '?' : '') : '–').join('|'), b = $('kiWurf'); if (b.dataset.w === w + darf()) return; b.dataset.w = w + darf();
   b.innerHTML = ''; w.split('|').forEach((t, i) => { const k = document.createElement('button'); k.textContent = t; k.className = S.wurf[i] ? S.wurf[i].unsicher ? 'da unsicher' : 'da' : ''; k.disabled = !darf() || i > S.wurf.length || (S.bust && i >= S.wurf.length); k.setAttribute('aria-label', `Dart ${i + 1} ändern`); k.onclick = () => korrigiere(i); b.append(k); });

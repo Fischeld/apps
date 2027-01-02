@@ -127,6 +127,9 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
 #tafel { display:flex; gap:8px; width:100%; max-width:520px; }
 #tafel div { flex:1; padding:8px 10px; border-radius:12px; color:var(--g); display:flex; justify-content:space-between; gap:6px; font-weight:650; min-width:0; }
 #tafel div span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tafel div { flex-wrap:wrap; } #tafel div span:first-child { flex:1; } #tafel small { width:100%; font-size:13px; font-weight:600; opacity:.8; white-space:nowrap; text-align:left; }
+#matchZeile { color:var(--g); font-size:14px; font-weight:650; white-space:nowrap; }
+@media (orientation:landscape) and (max-height:500px) { #tafel small { width:auto; order:1; font-size:11px; align-self:center; } #tafel div span:nth-child(2) { order:2; } #matchZeile:not([hidden]) { display:inline-block; margin-right:10px; } }
 #tafel div.dran { background:var(--k); color:var(--t); }
 /* Averages und idealer Weg: am Handy eine Zeile, am iPad groß */
 #info { display:flex; align-items:center; gap:12px; width:100%; max-width:520px; min-height:34px; }
@@ -182,6 +185,22 @@ h1 { font-size:46px; font-weight:900; letter-spacing:-.03em; }
 #sGewinner { font-size:min(16vw,84px); font-weight:900; letter-spacing:-.03em; line-height:1; }
 #sInfo { color:var(--g); font-size:20px; margin-bottom:20px; }
 #sieg .haupt { max-width:420px; }
+#sWas { color:var(--g); font-size:22px; font-weight:750; }
+#sStand { width:100%; max-width:420px; margin-bottom:16px; }
+#sStand table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+#sStand th { color:var(--g); font-size:14px; font-weight:650; padding:4px 8px; }
+#sStand td { font-size:26px; font-weight:800; padding:8px; color:var(--g); }
+#sStand td:first-child { text-align:left; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:20px; }
+#sStand td:last-child { font-size:20px; }
+#sStand .vorn td { color:var(--t); }
+#sieg .zeile { width:100%; max-width:420px; }
+@media (orientation:landscape) and (max-height:500px) { #sieg { gap:4px; } #sWas { font-size:16px; } #sGewinner { font-size:44px; } #sInfo { font-size:15px; margin-bottom:4px; } #sStand { margin-bottom:4px; } #sStand td { padding:2px 8px; font-size:18px !important; } #sieg .haupt { min-height:48px; } #sTipp { margin:0; } }
+.match { display:flex; flex-direction:column; gap:8px; }
+.match[hidden] { display:none; }
+.match p { margin:6px 0 0; font-weight:750; }
+.match p small { color:var(--g); font-weight:500; font-size:14px; margin-left:4px; }
+.zeile.eng { gap:6px; }
+.zeile.eng .wahl { min-height:48px; padding:0; }
 @media (orientation:landscape) {
   #spiel { flex-direction:row; }
   .links { flex:1.1; }
