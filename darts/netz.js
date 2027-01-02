@@ -5,7 +5,7 @@
    Kommt WebRTC nicht zustande, laufen Spielstand und Fotos weiter über die Vermittler. */
 (root => {
 'use strict';
-const VERSION = 8;
+const VERSION = 9;
 const BROKER = root.DARTS_BROKER || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';           // ohne I, L, O, 0, 1
